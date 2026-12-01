@@ -157,8 +157,6 @@ public class GuiDraw {
     }
 
     public static void drawMultiLineTip(ItemStack stack, int x, int y, List<String> lines) {
-        //TODO pr forge to clip the box in the top bound of the screen + TOOLTIP_LINESPACE
-
         if (lines.isEmpty()) {
             return;
         }
@@ -243,7 +241,6 @@ public class GuiDraw {
             }
         }
 
-        int tooltipY = y;
         int tooltipHeight = 8;
 
         if (lines.size() > 1) {
@@ -253,11 +250,7 @@ public class GuiDraw {
             }
         }
 
-        tooltipY = net.minecraft.util.math.MathHelper.clamp(tooltipY, 6, screenHeight - 6);
-
-        if (tooltipY + tooltipHeight + 6 > screenHeight) {
-            tooltipY = screenHeight - tooltipHeight - 6;
-        }
+        int tooltipY = TooltipLayout.top(y, tooltipHeight, screenHeight);
 
         int backgroundColor = 0xF0100010;
         drawGradientRectDirect(tooltipX - 3, tooltipY - 4, tooltipX + tooltipTextWidth + 3, tooltipY - 3, backgroundColor, backgroundColor);

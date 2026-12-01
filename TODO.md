@@ -80,7 +80,7 @@ CodeChickenLib `1.12.x` / `3.3.7` TODO summary. The inventory covers 51 TODO mar
 
 - [x] Resolve the old 1.13 notes against the pinned 1.12.2 loader: use the public Forge mesher lookup and retain lazy particle fallback for pre-stitch model construction. No cross-version migration remains.
 - [x] Renderers own sprite declarations; keep automatic callback subscription at render-type registration for compatibility.
-- [ ] Review the tooltip clipping workaround in `GuiDraw` and implement correct top-bound clipping (`src/main/java/codechicken/lib/gui/GuiDraw.java:160`).  
+- [x] Clamp tooltip placement after wrapping and title spacing. Oversized tooltips keep their title visible (`TooltipLayoutTest`).
 - [x] Atlas callbacks register sprites only. Block, model and render-type registration remain explicit.
 
 ### Deferred / Archive

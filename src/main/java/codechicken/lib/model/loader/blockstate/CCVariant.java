@@ -5,6 +5,7 @@ import codechicken.lib.util.TransformUtils;
 import com.google.common.base.MoreObjects;
 import com.google.common.base.MoreObjects.ToStringHelper;
 import com.google.gson.*;
+import net.minecraft.client.renderer.block.model.ItemOverride;
 import net.minecraft.util.JsonUtils;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.common.model.IModelState;
@@ -24,6 +25,7 @@ public class CCVariant implements Copyable<CCVariant> {
     protected Optional<Boolean> smooth = Optional.empty();
     protected Optional<Boolean> gui3d = Optional.empty();
     protected Optional<Integer> weight = Optional.empty();
+    List<ItemOverride> overrides;
     protected Map<String, String> textures = new HashMap<>();
     protected Map<String, String> customData = new HashMap<>();
     protected Map<String, Map<String, CCVariant>> subVariants = new LinkedHashMap<>();
@@ -38,12 +40,14 @@ public class CCVariant implements Copyable<CCVariant> {
         this.smooth = variant.smooth;
         this.gui3d = variant.gui3d;
         this.weight = variant.weight;
+        this.overrides = variant.overrides;
         this.textures = new HashMap<>(variant.textures);
         this.customData = new HashMap<>(variant.customData);
         this.subVariants = new LinkedHashMap<>(variant.subVariants);
     }
 
     public CCVariant with(CCVariant other) {
+        if (other.overrides != null) overrides = other.overrides;
         if (this.model == null || other.model != null) {
             this.model = other.model;
         }
@@ -146,7 +150,7 @@ public class CCVariant implements Copyable<CCVariant> {
     public static class Deserializer implements JsonDeserializer<CCVariant> {
 
         private static final Set<String> VARIANT_KEYS = Set.of("model", "textures", "x", "y", "display", "transform",
-                "uvlock", "smooth_lighting", "gui3d", "weight", "variants", "custom");
+                "uvlock", "smooth_lighting", "gui3d", "weight", "variants", "custom", "overrides");
 
         static void readModelData(JsonObject json, Set<String> consumed, Map<String, String> data) {
             for (Entry<String, JsonElement> entry : json.entrySet()) {
@@ -163,6 +167,7 @@ public class CCVariant implements Copyable<CCVariant> {
         public CCVariant deserialize(JsonElement element, Type typeOfT, JsonDeserializationContext context) throws JsonParseException {
             CCVariant variant = new CCVariant();
             JsonObject json = element.getAsJsonObject();
+            if (json.has("overrides")) variant.overrides = PredicateVariants.parse(json);
 
             if (json.has("model")) {
                 JsonElement modelElement = json.get("model");

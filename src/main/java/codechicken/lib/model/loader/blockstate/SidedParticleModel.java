@@ -52,7 +52,7 @@ final class SidedParticleModel extends WrappedIModel {
         return new Baked(super.bake(state, format, getter), sprites);
     }
 
-    private static class Baked extends BakedModelWrapper<IBakedModel> implements IModelParticleProvider {
+    static class Baked extends BakedModelWrapper<IBakedModel> implements IModelParticleProvider {
         private final Map<EnumFacing, TextureAtlasSprite> sprites;
 
         Baked(IBakedModel original, Map<EnumFacing, TextureAtlasSprite> sprites) {

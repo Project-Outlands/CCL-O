@@ -53,12 +53,11 @@ import java.util.stream.StreamSupport;
 
 /**
  * Created by covers1624 on 17/11/2016.
- * TODO, Vanilla Predicate support inside json. Maybe allow variants inside predicates??
  */
 public class CCBlockStateLoader {
 
     private static final Set<String> BLOCKSTATE_KEYS = Set.of("ccl_marker", "variant_sets", "missing_variants",
-            "texture_domain", "defaults", "variants", "sub_model");
+            "texture_domain", "defaults", "variants", "sub_model", "overrides");
 
     public static final Gson VARIANT_GSON = new GsonBuilder().registerTypeAdapter(CCVariant.class, new CCVariant.Deserializer()).create();
     public static CCBlockStateLoader INSTANCE = new CCBlockStateLoader();
@@ -126,6 +125,28 @@ public class CCBlockStateLoader {
         grabLoader();
 
         loadBakery(modelLoader.blockModelShapes.getBlockStateMapper(), modelLoader.resourceManager);
+
+        // Overrides need sprites before stitching and their own registry entries after baking. Walk new
+        // targets once, including targets referenced only by another override or by a cyclic pair.
+        Queue<IModel> pending = new ArrayDeque<>(toBake.values());
+        while (!pending.isEmpty()) {
+            if (!(pending.remove() instanceof WeightedRandomModel source)) continue;
+            for (ItemOverride rule : source.overrides) {
+                ResourceLocation target = rule.getLocation();
+                ModelResourceLocation key = ModelLoader.getInventoryVariant(target.toString());
+                if (toBake.containsKey(key)) continue;
+                IModel model;
+                try {
+                    model = canLoad(modelLoader.resourceManager, key) ? VARIANT_LOADER.loadModel(WrappedMRL.from(key))
+                            : ModelLoaderRegistry.getModel(target);
+                } catch (Exception e) {
+                    model = ModelLoaderRegistry.getMissingModel();
+                    storeException(key, e);
+                }
+                toBake.put(key, model);
+                pending.add(model);
+            }
+        }
 
         toBake.values().forEach(model -> model.getTextures().forEach(event.getMap()::registerSprite));
     }
@@ -322,6 +343,7 @@ public class CCBlockStateLoader {
                     CCVariant defaultVariant = object.has("defaults")
                             ? VARIANT_GSON.fromJson(object.get("defaults"), CCVariant.class) : new CCVariant();
                     Map<String, String> rootData = new LinkedHashMap<>();
+                    if (defaultVariant.overrides == null && object.has("overrides")) defaultVariant.overrides = PredicateVariants.parse(object);
                     CCVariant.Deserializer.readModelData(object, BLOCKSTATE_KEYS, rootData);
                     rootData.forEach(defaultVariant.customData::putIfAbsent);
 
@@ -379,7 +401,7 @@ public class CCBlockStateLoader {
                         } else {
                             vars.add(new CCFinalMultiVariant(variant, textureDomain, subModelVariants));
                         }
-                        variantList.put(entry.getKey(), new VariantList(vars));
+                        variantList.put(entry.getKey(), variant.overrides == null ? new VariantList(vars) : new PredicateVariants(vars, variant.overrides));
                     }
                     return new ModelBlockDefinition(variantList, null);
                 }
@@ -606,6 +628,7 @@ public class CCBlockStateLoader {
     public static final class WeightedRandomModel implements IModel {
 
         private final List<Variant> variants;
+        private final List<ItemOverride> overrides;
         private final List<ResourceLocation> locations = new ArrayList<>();
         private final Set<ResourceLocation> textures = Sets.newHashSet();
         private final List<IModel> models = new ArrayList<>();
@@ -613,6 +636,7 @@ public class CCBlockStateLoader {
 
         public WeightedRandomModel(VariantList variants) throws Exception {
             this.variants = variants.getVariantList();
+            overrides = variants instanceof PredicateVariants p ? p.rules : List.of();
             ImmutableList.Builder<Pair<IModel, IModelState>> builder = ImmutableList.builder();
             for (Variant v : this.variants) {
                 ResourceLocation loc = v.getModelLocation();
@@ -661,14 +685,14 @@ public class CCBlockStateLoader {
             }
             if (variants.size() == 1) {
                 IModel model = models.get(0);
-                return model.bake(MultiModelState.getPartState(state, model, 0), format, bakedTextureGetter);
+                return PredicateVariants.decorate(model.bake(MultiModelState.getPartState(state, model, 0), format, bakedTextureGetter), overrides);
             }
             WeightedBakedModel.Builder builder = new WeightedBakedModel.Builder();
             for (int i = 0; i < variants.size(); i++) {
                 IModel model = models.get(i);
                 builder.add(model.bake(MultiModelState.getPartState(state, model, i), format, bakedTextureGetter), variants.get(i).getWeight());
             }
-            return builder.build();
+            return PredicateVariants.decorate(builder.build(), overrides);
         }
 
         @Override

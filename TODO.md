@@ -14,8 +14,8 @@ CodeChickenLib `1.12.x` / `3.3.7` TODO summary. The inventory covers 51 TODO mar
   - [x] Match vanilla pixel units, clamping and camera fallback; `TransformParserTest` compares against Minecraft's model parser.
   - [x] Preserve `x`/`y`, named presets and legacy Forge hand transforms. Item presets inherit the generated model's head and fixed views.
   - [x] Extract untyped Forge JSON parsing into `ForgeTransformFactory` without consuming the caller's JSON.
-- [ ] Extend `CCBlockStateLoader` JSON compatibility (`src/main/java/codechicken/lib/model/loader/blockstate/CCBlockStateLoader.java:56-58`).  
-  - [ ] Support vanilla predicates and predicate variants.  
+- [x] Extend `CCBlockStateLoader` JSON compatibility.
+  - [x] Compile vanilla item override predicates and named variant targets, register targets before stitching, and retain fallback model overrides. `PredicateVariantsTest` checks vanilla rule encoding, priority and inheritance.
   - [x] Pass unhandled root and variant fields to `IModel.process` as JSON strings. Defaults override root fields, variants override defaults, and explicit `custom` wins within a variant (`BlockStateModelDataTest`).
   - [x] Support `textures.particle_<face>` in defaults and variants. `SidedParticleTest` checks atlas dependencies, face overrides, fallback and destruction effects.
 - [x] Pipe Forge `BakedQuad` and CCL `CCQuad` into active batches through `CCRenderState.pipe`. `QuadPipeTest` covers format conversion and baking metadata.

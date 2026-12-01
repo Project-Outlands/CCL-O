@@ -11,6 +11,12 @@ Project-Outlands/MDK-Unimined (revision `e5d9fa1`). With JDK 25, run
 `build/libs/codechickenlib-3.3.8-universal.jar`. Use `runClient` or `runServer`
 for a development launch.
 
+CCL blockstates can declare vanilla item `overrides` at the root, in `defaults`, or in a variant.
+An explicit list replaces the inherited list; `[]` clears it. Targets can name a model or a CCL
+variant, e.g. `{"predicate":{"example:charge":0.75},"model":"example:tool","variant":"mode=full"}`.
+Later matching entries win. In a variant's `textures`, `particle_up` through `particle_east` select
+sprites for individual hit faces. Omitted faces retain the base model's particles.
+
 Join us on IRC:
 - Server: Esper.net
 - Channel: ChickenBones

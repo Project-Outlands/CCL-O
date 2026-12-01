@@ -24,10 +24,14 @@ public class CCFinalMultiVariant extends Variant {
     private ModelProperties baseProperties;
     private List<Variant> finalVariants = new LinkedList<>();
     private IModelState state;
+    private final Map<String, String> textures;
+    private final String textureDomain;
 
     public CCFinalMultiVariant(CCVariant baseVariant, String textureDomain, Map<String, CCVariant> subModels) {
         super(baseVariant.model == null ? new ResourceLocation("builtin/missing") : baseVariant.model, baseVariant.state.orElse(null) instanceof ModelRotation rotation ? rotation : ModelRotation.X0_Y0, baseVariant.uvLock.orElse(false), baseVariant.weight.orElse(1));
         state = baseVariant.state.orElse(TRSRTransformation.identity());
+        textures = Map.copyOf(baseVariant.textures);
+        this.textureDomain = textureDomain;
         this.baseVariant = makeFinalVariant(baseVariant, textureDomain);
         this.baseProperties = new ModelProperties(baseVariant.smooth.orElse(true), baseVariant.gui3d.orElse(true));
         for (CCVariant subModel : subModels.values()) {
@@ -50,7 +54,7 @@ public class CCFinalMultiVariant extends Variant {
             }
         }
 
-        return new CCMultiModel(hasBase ? base : null, baseProperties, subModels);
+        return SidedParticleModel.wrap(new CCMultiModel(hasBase ? base : null, baseProperties, subModels), textures, textureDomain);
     }
 
     @Override

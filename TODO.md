@@ -17,7 +17,7 @@ CodeChickenLib `1.12.x` / `3.3.7` TODO summary. The inventory covers 51 TODO mar
 - [ ] Extend `CCBlockStateLoader` JSON compatibility (`src/main/java/codechicken/lib/model/loader/blockstate/CCBlockStateLoader.java:56-58`).  
   - [ ] Support vanilla predicates and predicate variants.  
   - [x] Pass unhandled root and variant fields to `IModel.process` as JSON strings. Defaults override root fields, variants override defaults, and explicit `custom` wins within a variant (`BlockStateModelDataTest`).
-  - [ ] Support custom sided particle definitions loaded from JSON.  
+  - [x] Support `textures.particle_<face>` in defaults and variants. `SidedParticleTest` checks atlas dependencies, face overrides, fallback and destruction effects.
 - [x] Pipe Forge `BakedQuad` and CCL `CCQuad` into active batches through `CCRenderState.pipe`. `QuadPipeTest` covers format conversion and baking metadata.
 - [x] Provide fixed-light full-block and cuboid rendering. `UnlitBlockTest` checks output lightmap values, face masks and restoration of the caller's lighting pipeline.
 - [x] `BakingVertexBuffer` accepts independent triangles and quads. `BakingVertexBufferTest` verifies packed attributes, per-primitive sprites, and rejection of incomplete batches.

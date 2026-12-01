@@ -26,6 +26,8 @@ public class CCFinalVariant extends Variant {
     private final boolean gui3d;
     private final ImmutableMap<String, String> customData;
     private final ImmutableMap<String, String> textures;
+    private final Map<String, String> particleSlots;
+    private final String textureDomain;
 
     public CCFinalVariant(ResourceLocation model, Optional<IModelState> state, boolean uvLock, boolean smooth, boolean gui3d, int weight, Map<String, String> textures, String textureDomain, Map<String, String> customData) {
         super(model == null ? new ResourceLocation("builtin/missing") : model, (state.isPresent() && state.get() instanceof ModelRotation) ? (ModelRotation) state.get() : ModelRotation.X0_Y0, uvLock, weight);
@@ -34,7 +36,13 @@ public class CCFinalVariant extends Variant {
         this.gui3d = gui3d;
 
         Map<String, String> newTextures = new HashMap<>();
+        this.textureDomain = textureDomain;
+        this.particleSlots = new HashMap<>();
         for (Entry<String, String> entry : textures.entrySet()) {
+            if (entry.getKey().startsWith("particle_") && net.minecraft.util.EnumFacing.byName(entry.getKey().substring(9)) != null) {
+                particleSlots.put(entry.getKey(), entry.getValue());
+                continue;
+            }
             String prefixedTexture = entry.getValue();
             if (!entry.getValue().contains(":")) {
                 prefixedTexture = textureDomain + ":" + prefixedTexture;
@@ -52,7 +60,8 @@ public class CCFinalVariant extends Variant {
     }
 
     IModel configureModel(IModel base) {
-        return base.retexture(textures).smoothLighting(smooth).gui3d(gui3d).uvlock(isUvLock()).process(customData);
+        IModel configured = base.retexture(textures).smoothLighting(smooth).gui3d(gui3d).uvlock(isUvLock()).process(customData);
+        return SidedParticleModel.wrap(configured, particleSlots, textureDomain);
     }
 
     @Override

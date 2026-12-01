@@ -54,7 +54,6 @@ import java.util.stream.StreamSupport;
 /**
  * Created by covers1624 on 17/11/2016.
  * TODO, Vanilla Predicate support inside json. Maybe allow variants inside predicates??
- * TODO, Custom Sided particle system from json maybe / support for sided particles loaded from this loader.
  */
 public class CCBlockStateLoader {
 

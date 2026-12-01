@@ -46,8 +46,8 @@ public class DigIconParticle extends Particle {
     }
 
     /**
-     * copy pasted from ParticleBreaking
-     * //TODO Doc.
+     * Append a camera-facing fragment to the block-atlas particle batch. The jitter selects a quarter-width
+     * patch of the supplied sprite; position is interpolated for this frame and light comes from the world.
      */
     @Override
     public void renderParticle(BufferBuilder vertexBuffer, Entity entity, float partialTicks, float rotationX, float rotationZ, float rotationYZ, float rotationXY, float rotationXZ) {

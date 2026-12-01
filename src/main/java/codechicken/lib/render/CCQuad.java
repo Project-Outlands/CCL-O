@@ -44,10 +44,10 @@ public class CCQuad implements Copyable<CCQuad>, IVertexProducer {
     }
 
     public CCQuad(Vertex5... vertices) {
-        if (vertices.length > 4) {
+        if (vertices.length < 3 || vertices.length > 4) {
             throw new IllegalArgumentException("CCQuad is a... Quad.. only 3 or 4 vertices allowed!");
         }
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < vertices.length; i++) {
             this.vertices[i] = vertices[i].copy();
         }
     }
@@ -81,7 +81,7 @@ public class CCQuad implements Copyable<CCQuad>, IVertexProducer {
                         if (format.getElement(e).getIndex() == 0) {
                             vertices[v].uv.set(data[0], data[1]);
                         } else {
-                            lightMaps[v] = (int) (data[1] * 0xFFFF / 2) << 16 | (int) (data[0] * 0xFFFF / 2);
+                            lightMaps[v] = Math.round(data[1] * 32767) << 16 | (Math.round(data[0] * 32767) & 0xFFFF);
                         }
                         break;
                     default:
@@ -241,15 +241,16 @@ public class CCQuad implements Copyable<CCQuad>, IVertexProducer {
                         break;
                     case COLOR:
                         Colour colour = colours[v];
-                        consumer.put(e, (colour.r & 0xFF) / 255F, (colour.g & 0xFF) / 255F, (colour.b & 0xFF) / 255F, (colour.a & 0xFF) / 255F);
+                        if (colour == null) consumer.put(e, 1, 1, 1, 1);
+                        else consumer.put(e, (colour.r & 0xFF) / 255F, (colour.g & 0xFF) / 255F, (colour.b & 0xFF) / 255F, (colour.a & 0xFF) / 255F);
                         break;
                     case UV:
                         if (element.getIndex() == 0) {
                             UV uv = vertices[v].uv;
                             consumer.put(e, (float) uv.u, (float) uv.v, 0, 1);
                         } else {
-                            int brightness = lightMaps[v];
-                            consumer.put(e, (float) ((brightness & 0xFFFF) / 0xFFFF) * 2, (float) ((brightness >> 16 & 0xFFFF) / 0xFFFF) * 2, 0, 1);
+                            int brightness = lightMaps[v] == null ? 0 : lightMaps[v];
+                            consumer.put(e, (short) brightness / 32767F, (short) (brightness >> 16) / 32767F, 0, 1);
                         }
                         break;
                     case PADDING:

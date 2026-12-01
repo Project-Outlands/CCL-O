@@ -6,8 +6,8 @@ import net.minecraft.util.EnumFacing;
 import net.minecraftforge.client.model.pipeline.IVertexConsumer;
 
 /**
- * Created by covers1624 on 5/11/2016.
- * TODO Document.
+ * Captures one Forge quad as [vertex][format element][component] plus its face, tint and sprite.
+ * Feed elements in format order; the last element advances to the next vertex. Use a fresh instance per quad.
  */
 public class UnpackingVertexConsumer implements IVertexConsumer {
 

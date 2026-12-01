@@ -5,6 +5,7 @@ import codechicken.lib.colour.ColourRGBA;
 import codechicken.lib.lighting.LC;
 import codechicken.lib.lighting.LightMatrix;
 import codechicken.lib.render.buffer.BakingVertexBuffer;
+import codechicken.lib.render.consumer.CCRSConsumer;
 import codechicken.lib.render.pipeline.CCRenderPipeline;
 import codechicken.lib.render.pipeline.IVertexOperation;
 import codechicken.lib.render.pipeline.IVertexSource;
@@ -23,6 +24,7 @@ import net.minecraft.client.renderer.vertex.VertexFormatElement;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
 import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.client.model.pipeline.IVertexProducer;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import org.lwjgl.opengl.GL11;
@@ -33,7 +35,6 @@ import java.util.List;
  * The core of the CodeChickenLib render system.
  * Where possible assign a local var of CCRenderState to avoid millions of calls to instance();
  * Uses a ThreadLocal system to assign each thread their own CCRenderState so we can use it in Multithreaded chunk batching.
- * TODO, proper piping of BakedQuads and CCBakedQuads.
  */
 public class CCRenderState {
 
@@ -147,11 +148,22 @@ public class CCRenderState {
     }
 
     public void renderQuads(List<BakedQuad> quads) {
-        BufferBuilder buffer = startDrawing(GL11.GL_QUADS, quads.get(0).getFormat());
+        if (quads.isEmpty()) return;
+        boolean ownBatch = !isDrawing();
+        if (ownBatch) startDrawing(GL11.GL_QUADS, quads.get(0).getFormat());
+        else if (r == null) bind(Tessellator.getInstance().getBuffer());
         for (BakedQuad quad : quads) {
-            buffer.addVertexData(quad.getVertexData());
+            pipe(quad);
         }
-        draw();
+        if (ownBatch) draw();
+    }
+
+    /** Append one baked or CCL quad to the active batch, converting to its vertex format. */
+    public void pipe(IVertexProducer quad) {
+        if (r == null || !r.isDrawing || r.getDrawMode() != GL11.GL_QUADS || r.getVertexCount() % 4 != 0) {
+            throw new IllegalStateException("Quad piping requires an active, quad-aligned GL_QUADS batch");
+        }
+        quad.pipe(new CCRSConsumer(this));
     }
 
     public void render(IVertexOperation... ops) {

@@ -18,7 +18,7 @@ CodeChickenLib `1.12.x` / `3.3.7` TODO summary. The inventory covers 51 TODO mar
   - [ ] Support vanilla predicates and predicate variants.  
   - [x] Pass unhandled root and variant fields to `IModel.process` as JSON strings. Defaults override root fields, variants override defaults, and explicit `custom` wins within a variant (`BlockStateModelDataTest`).
   - [ ] Support custom sided particle definitions loaded from JSON.  
-- [ ] Complete proper `BakedQuad` / `CCBakedQuad` piping in `CCRenderState` (`src/main/java/codechicken/lib/render/CCRenderState.java:36`).  
+- [x] Pipe Forge `BakedQuad` and CCL `CCQuad` into active batches through `CCRenderState.pipe`. `QuadPipeTest` covers format conversion and baking metadata.
 - [ ] Add an optional no-lighting path to `BlockRenderer` (`src/main/java/codechicken/lib/render/BlockRenderer.java:11`).  
 - [x] `BakingVertexBuffer` accepts independent triangles and quads. `BakingVertexBufferTest` verifies packed attributes, per-primitive sprites, and rejection of incomplete batches.
 - [ ] Add automatic block-breaking texture support for `ICCBlockRenderer` (`src/main/java/codechicken/lib/render/block/ICCBlockRenderer.java:14`).  
@@ -63,7 +63,7 @@ CodeChickenLib `1.12.x` / `3.3.7` TODO summary. The inventory covers 51 TODO mar
   - [ ] Expose the collection as `List<IIconRegister>` rather than `ArrayList<IIconRegister>`.  
   - [ ] Rename `addIconRegister()` to better describe its registration behavior, with a compatibility bridge if needed.  
 - [ ] Rename `LambdaUtils.forEach()` to `forAll()` to match its all-elements predicate semantics (`src/main/java/codechicken/lib/util/LambdaUtils.java:22`).  
-- [ ] Evaluate whether `CCRSConsumer` should be merged with or replaced by `CCRenderState` (`src/main/java/codechicken/lib/render/consumer/CCRSConsumer.java:15`).  
+- [x] Retain `CCRSConsumer` as a per-quad adapter: offset, face and tint have a shorter lifetime than the thread-local render state.
 - [ ] Add a copy operation to the model-base compatibility layer (`src/main/java/codechicken/lib/model/modelbase/CCModelBase.java:17`, `CCModelRenderer.java:18`).  
   - [ ] Decide whether the intended wrapper should pull data from existing vanilla `ModelBase` instances.  
   - [ ] Define the animation-callback API before implementing the wrapper.  
@@ -72,7 +72,7 @@ CodeChickenLib `1.12.x` / `3.3.7` TODO summary. The inventory covers 51 TODO mar
 
 - [ ] Document the configuration translation-key generation rules (`src/main/java/codechicken/lib/configuration/IConfigTag.java:56`).  
 - [ ] Document the public texture/resource APIs (`src/main/java/codechicken/lib/texture/IItemBlockTextureProvider.java:9`, `CustomIResource.java:17`).  
-- [ ] Document the vertex consumers and particle rendering behavior (`src/main/java/codechicken/lib/render/consumer/UnpackingVertexConsumer.java:10`, `CCRSConsumer.java:15`, `src/main/java/codechicken/lib/render/particle/DigIconParticle.java:50`).  
+- [x] Document the vertex consumers' lifetimes and data layout, and the atlas sampling and interpolation in `DigIconParticle`.
 - [ ] Document the model bakery and loader APIs (`src/main/java/codechicken/lib/model/bakery/SimpleBlockRenderer.java:27`, `SubBlockBakery.java:33`, `SubBlockStateKeyGenerator.java:12`, `SubItemStackKeyGenerator.java:12`, `src/main/java/codechicken/lib/model/loader/cube/CCModelCube.java:25`).  
 - [ ] Document and reorder the utility methods in `RenderUtils` (`src/main/java/codechicken/lib/render/RenderUtils.java:22`).  
 

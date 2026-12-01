@@ -29,6 +29,8 @@ import java.util.List;
 public class BakingVertexBuffer extends BufferBuilder {
 
     private HashMap<Integer, TextureAtlasSprite> spriteMap;
+    private record QuadMetadata(int tint, EnumFacing face, boolean diffuse) {}
+    private HashMap<Integer, QuadMetadata> quadMetadata;
     private boolean useSprites = true;
     private boolean useDiffuseLighting = true;
 
@@ -58,6 +60,7 @@ public class BakingVertexBuffer extends BufferBuilder {
     @Override
     public void reset() {
         spriteMap = new HashMap<>();
+        quadMetadata = new HashMap<>();
         useSprites = true;
         useDiffuseLighting = true;
         super.reset();
@@ -75,6 +78,10 @@ public class BakingVertexBuffer extends BufferBuilder {
 
     private int verticesPerPrimitive() {
         return getDrawMode() == GL11.GL_TRIANGLES ? 3 : 4;
+    }
+
+    public void setQuadMetadata(int tint, EnumFacing face, boolean diffuse) {
+        quadMetadata.put(getVertexCount() / verticesPerPrimitive(), new QuadMetadata(tint, face, diffuse));
     }
 
     /**
@@ -175,7 +182,10 @@ public class BakingVertexBuffer extends BufferBuilder {
             if (facing == null) {
                 facing = EnumFacing.UP;
             }
-            BakedQuad quad = new BakedQuad(quadData, -1, facing, sprite, useDiffuseLighting, format);
+            QuadMetadata meta = quadMetadata.get(i);
+            if (meta != null && meta.face != null) facing = meta.face;
+            BakedQuad quad = new BakedQuad(quadData, meta == null ? -1 : meta.tint, facing, sprite,
+                    useDiffuseLighting && (meta == null || meta.diffuse), format);
             quads.add(quad);
         }
         return ImmutableList.copyOf(quads);

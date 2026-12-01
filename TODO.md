@@ -33,10 +33,6 @@ CodeChickenLib `1.12.x` / `3.3.7` TODO summary. The inventory covers 51 TODO mar
 - [x] Cache named shader sources in `ShaderHelper`; arbitrary input streams are not cached.
   - [x] Scope entries to resource manager and `ResourceLocation`.
   - [x] Clear on resource reload; `ShaderResourceTest` checks same-manager refresh and manager replacement.
-- [ ] Expand `GlStateTracker` into a useful GL leak analyzer (`src/main/java/codechicken/lib/render/state/GlStateTracker.java:14-16`).  
-  - [ ] Compare saved pre/post states automatically.  
-  - [ ] Detect changes made through both raw OpenGL and `GlStateManager`.  
-  - [ ] Cover the remaining relevant GL state categories.  
 - [x] Report shader compile/link failures with the operation, GL object ID, shader descriptors and driver log in a Minecraft crash-report category.
 - [x] `BlockDamageTest` verifies local positions, automatic/manual UVs and recovery after failure. Manual damage skips source-sprite lookup; dynamic geometry is not cached and vanilla still applies lighting.
 
@@ -85,4 +81,5 @@ CodeChickenLib `1.12.x` / `3.3.7` TODO summary. The inventory covers 51 TODO mar
 
 ### Deferred / Archive
 
+- **Out of scope for 1.12.x:** Keep `GlStateTracker` as is. The proposed leak analyzer (automatic before/after comparison, detection of raw OpenGL and `GlStateManager` changes, and expanded state coverage) was waived, not implemented.
 - [x] Only the unbuilt historical QBConverter referenced the QB importer. Removed the importer and documented where to recover the historical tool in `archive/README.md`.

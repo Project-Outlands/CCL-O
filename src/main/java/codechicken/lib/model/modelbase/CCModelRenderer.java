@@ -107,16 +107,7 @@ public class CCModelRenderer {
     }
 
     public void render(float scale, BufferBuilder buffer) {
-        //TODO
-        //CCRenderState.bind(buffer);
-        //boolean startDrawing = !CCRenderState.isDrawing();
-        //if (startDrawing) {
-        //    CCRenderState.startDrawing(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_NORMAL);
-        //}
-        //bake(scale).render();
-        //if (startDrawing) {
-        //    CCRenderState.draw();
-        //}
+        CCModelBase.renderModels(scale, buffer, null, this);
     }
 
     public CCModel bake(float scale) {
@@ -188,7 +179,7 @@ public class CCModelRenderer {
                 return CCModel.combine(finalModelElements).apply(new TransformationList(transforms.toArray(new Transformation[transforms.size()])));
             }
         }
-        return CCModel.newModel(GL11.GL_QUADS);
+        return CCModel.quadModel(0);
     }
 
     /*public void renderWithRotation(float scale, VertexBuffer buffer) {

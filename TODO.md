@@ -4,19 +4,19 @@ CodeChickenLib `1.12.x` / `3.3.7` TODO summary. The inventory covers 51 TODO mar
 
 ### High Priority / Functional
 
-- [ ] Implement `Matrix4.inverse()` instead of always throwing `IrreversibleTransformationException` (`src/main/java/codechicken/lib/vec/Matrix4.java:567`).  
-  - [ ] Prefer an optimized affine-matrix inverse where the matrix representation permits it.  
-- [ ] Restore the `CCModelBase` and `CCModelRenderer` buffer-rendering implementations (`CCModelBase.java:63`, `CCModelRenderer.java:110`).  
-  - [ ] Bind the supplied `BufferBuilder` through `CCRenderState`.  
-  - [ ] Render baked models while preserving the caller's drawing state.  
-  - [ ] Add a regression test or runtime example proving that the legacy render API emits geometry.  
-- [ ] Complete vanilla transform parsing in `TransformUtils.parseFromJson()` (`src/main/java/codechicken/lib/util/TransformUtils.java:36,214,257`).  
-  - [ ] Match vanilla model JSON transform values and semantics.  
-  - [ ] Preserve support for `x`/`y`, CCL defaults, and hand transforms.  
-  - [ ] Move the inline transform parsing at line 316 into a transform factory.  
+- [x] Implement `Matrix4.inverse()`; singular transforms still throw `IrreversibleTransformationException`.
+  - [x] Invert the linear part separately for affine transforms. `Matrix4Test` checks both multiplication orders and singular inputs.
+- [x] Restore the `CCModelBase` and `CCModelRenderer` buffer-rendering implementations.
+  - [x] Bind the supplied `BufferBuilder` through `CCRenderState`.
+  - [x] Append to an active batch; finish and submit the supplied buffer only when starting a batch here.
+  - [x] `ModelBufferTest` checks both entry points, emitted geometry and preservation of the caller's batch.
+- [x] Complete vanilla `display` parsing in `TransformUtils.parseFromJson()`.
+  - [x] Match vanilla pixel units, clamping and camera fallback; `TransformParserTest` compares against Minecraft's model parser.
+  - [x] Preserve `x`/`y`, named presets and legacy Forge hand transforms. Item presets inherit the generated model's head and fixed views.
+  - [x] Extract untyped Forge JSON parsing into `ForgeTransformFactory` without consuming the caller's JSON.
 - [ ] Extend `CCBlockStateLoader` JSON compatibility (`src/main/java/codechicken/lib/model/loader/blockstate/CCBlockStateLoader.java:56-58`).  
   - [ ] Support vanilla predicates and predicate variants.  
-  - [ ] Pass unhandled BlockState JSON data to custom `IModel` implementations.  
+  - [x] Pass unhandled root and variant fields to `IModel.process` as JSON strings. Defaults override root fields, variants override defaults, and explicit `custom` wins within a variant (`BlockStateModelDataTest`).
   - [ ] Support custom sided particle definitions loaded from JSON.  
 - [ ] Complete proper `BakedQuad` / `CCBakedQuad` piping in `CCRenderState` (`src/main/java/codechicken/lib/render/CCRenderState.java:36`).  
 - [ ] Add an optional no-lighting path to `BlockRenderer` (`src/main/java/codechicken/lib/render/BlockRenderer.java:11`).  

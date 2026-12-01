@@ -3,11 +3,11 @@ package codechicken.lib.util;
 import codechicken.lib.internal.CCLLog;
 import codechicken.lib.math.MathHelper;
 import codechicken.lib.model.loader.blockstate.ITransformFactory;
+import codechicken.lib.model.loader.blockstate.ForgeTransformFactory;
 import codechicken.lib.model.loader.blockstate.ITransformFactory.IStandardTransformFactory;
 import codechicken.lib.render.CCModelState;
 import codechicken.lib.vec.Matrix4;
 import codechicken.lib.vec.Vector3;
-import com.google.common.collect.Maps;
 import com.google.gson.*;
 import net.minecraft.client.renderer.block.model.ItemCameraTransforms.TransformType;
 import net.minecraft.client.renderer.block.model.ModelRotation;
@@ -20,7 +20,6 @@ import net.minecraftforge.fml.common.ModContainer;
 import org.apache.logging.log4j.Level;
 
 import javax.vecmath.Vector3f;
-import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Map.Entry;
@@ -33,7 +32,6 @@ import java.util.Optional;
  * <p>
  * If you have an idea for another transform just make a pull request.
  */
-//TODO, Pull updated values from the model jsons, These are good, but are slightly off from vanilla in some aspects.
 public class TransformUtils {
 
     private static final TRSRTransformation flipX = new TRSRTransformation(null, null, new Vector3f(-1, 1, 1), null);
@@ -61,7 +59,7 @@ public class TransformUtils {
         map.put(TransformType.GROUND,                   create(0F,  3F, 0F, 0F,  0F, 0F, 0.25F));
         map.put(TransformType.FIXED,                    create(0F,  0F, 0F, 0F,  0F, 0F,  0.5F));
         map.put(TransformType.THIRD_PERSON_RIGHT_HAND,  thirdPerson);
-        map.put(TransformType.THIRD_PERSON_LEFT_HAND,   flipLeft(thirdPerson));
+        map.put(TransformType.THIRD_PERSON_LEFT_HAND,   thirdPerson);
         map.put(TransformType.FIRST_PERSON_RIGHT_HAND,  create(0F, 0F, 0F, 0F, 45F, 0F, 0.4F));
         map.put(TransformType.FIRST_PERSON_LEFT_HAND,   create(0F, 0F, 0F, 0F, 225F, 0F, 0.4F));
         DEFAULT_BLOCK = new CCModelState(map);
@@ -72,29 +70,28 @@ public class TransformUtils {
         map.put(TransformType.GROUND,                    create(   0F,  2F,   0F, 0F,  0F, 0F, 0.5F));
         map.put(TransformType.HEAD,                      create(   0F, 13F,   7F, 0F,180F, 0F,   1F));
         map.put(TransformType.THIRD_PERSON_RIGHT_HAND,   thirdPerson);
-        map.put(TransformType.THIRD_PERSON_LEFT_HAND,    flipLeft(thirdPerson));
+        map.put(TransformType.THIRD_PERSON_LEFT_HAND,    thirdPerson);
         map.put(TransformType.FIRST_PERSON_RIGHT_HAND,   firstPerson);
-        map.put(TransformType.FIRST_PERSON_LEFT_HAND,    flipLeft(firstPerson));
+        map.put(TransformType.FIRST_PERSON_LEFT_HAND,    firstPerson);
+        map.put(TransformType.FIXED,                     create(0F, 0F, 0F, 0F, 180F, 0F, 1F));
         DEFAULT_ITEM = new CCModelState(map);
+        Map<TransformType, TRSRTransformation> generated = map;
 
-        map = new HashMap<>();
-        map.put(TransformType.GROUND,                   create(   0F,  2F,   0F, 0F,  0F, 0F, 0.5F));
+        map = new HashMap<>(generated);
         map.put(TransformType.THIRD_PERSON_RIGHT_HAND,  create(   0F,  4F, 0.5F, 0F,-90F, 55,0.85F));
         map.put(TransformType.THIRD_PERSON_LEFT_HAND,   create(   0F,  4F, 0.5F, 0F, 90F,-55,0.85F));
         map.put(TransformType.FIRST_PERSON_RIGHT_HAND,  create(1.13F,3.2F,1.13F, 0F,-90F, 25,0.68F));
         map.put(TransformType.FIRST_PERSON_LEFT_HAND,   create(1.13F,3.2F,1.13F, 0F, 90F,-25,0.68F));
         DEFAULT_TOOL = new CCModelState(map);
 
-        map = new HashMap<>();
-        map.put(TransformType.GROUND,                   create(   0F,  2F,   0F,  0F,   0F,  0F, 0.5F));
+        map = new HashMap<>(generated);
         map.put(TransformType.THIRD_PERSON_RIGHT_HAND,  create(  -1F, -2F, 2.5F,-80F, 260F,-40F, 0.9F));
         map.put(TransformType.THIRD_PERSON_LEFT_HAND,   create(  -1F, -2F, 2.5F,-80F,-280F, 40F, 0.9F));
         map.put(TransformType.FIRST_PERSON_RIGHT_HAND,  create(1.13F,3.2F,1.13F,  0F, -90F, 25F,0.68F));
         map.put(TransformType.FIRST_PERSON_LEFT_HAND,   create(1.13F,3.2F,1.13F,  0F,  90F,-25F,0.68F));
         DEFAULT_BOW = new CCModelState(map);
 
-        map = new HashMap<>();
-        map.put(TransformType.GROUND,                   create(0F, 2F,   0F, 0F,  0F,  0F, 0.5F));
+        map = new HashMap<>(generated);
         map.put(TransformType.THIRD_PERSON_RIGHT_HAND,  create(0F,  4F,2.5F, 0F, 90F, 55F,0.85F));
         map.put(TransformType.THIRD_PERSON_LEFT_HAND,   create(0F,  4F,2.5F, 0F,-90F,-55F,0.85F));
         map.put(TransformType.FIRST_PERSON_RIGHT_HAND,  create(0F,1.6F,0.8F, 0F, 90F, 25F,0.68F));
@@ -211,7 +208,6 @@ public class TransformUtils {
         return transformFactories.get(type);
     }
 
-    //TODO, Support vanilla transforms in main Transform parser bellow.
     @Deprecated//This really doesnt need to exist, just adds complexity.
     public static void registerDefaultFactories() {
         registerTransformFactory(new ResourceLocation("minecraft:default"), new IStandardTransformFactory() {
@@ -254,17 +250,23 @@ public class TransformUtils {
      * @param json The Json that contains either ModelRotation x,y,TRSRTransforms or CCL defaults.
      * @return A IModelState.
      */
-    //TODO, Implement above vanilla transform parsing.
     public static Optional<IModelState> parseFromJson(JsonObject json) {
         Optional<IModelState> ret = Optional.empty();
         if (json.has("x") || json.has("y")) {
             int x = JsonUtils.getInt(json, "x", 0);
             int y = JsonUtils.getInt(json, "y", 0);
             ModelRotation rot = ModelRotation.getModelRotation(x, y);
-            ret = Optional.of(new TRSRTransformation(rot));
-            if (!ret.isPresent()) {
+            if (rot == null) {
                 throw new JsonParseException("Invalid BlockModelRotation x: " + x + " y: " + y);
             }
+            ret = Optional.of(new TRSRTransformation(rot));
+        }
+        if (json.has("display")) {
+            IModelState cameras = getTransformFactory(new ResourceLocation("minecraft:default"))
+                    .getModelState(JsonUtils.getJsonObject(json, "display"));
+            Optional<IModelState> base = ret;
+            ret = Optional.of(part -> part.isPresent() && part.get() instanceof TransformType
+                    ? cameras.apply(part) : base.flatMap(rotation -> rotation.apply(part)));
         }
         if (json.has("transform")) {
             JsonElement transformElement = json.get("transform");
@@ -313,89 +315,7 @@ public class TransformUtils {
                         throw new JsonParseException("type: expected as string but was not a string. got: " + typeElement);
                     }
                 } else {
-                    //TODO, move this to a factory.
-                    EnumMap<TransformType, TRSRTransformation> transforms = Maps.newEnumMap(TransformType.class);
-                    if (transform.has("thirdperson")) {
-                        TRSRTransformation t = GSON.fromJson(transform.get("thirdperson"), TRSRTransformation.class);
-                        transform.remove("thirdperson");
-                        transforms.put(TransformType.THIRD_PERSON_RIGHT_HAND, TRSRTransformation.blockCenterToCorner(t));
-                    }
-                    if (transform.has("thirdperson_righthand")) {
-                        TRSRTransformation t = GSON.fromJson(transform.get("thirdperson_righthand"), TRSRTransformation.class);
-                        transform.remove("thirdperson_righthand");
-                        transforms.put(TransformType.THIRD_PERSON_RIGHT_HAND, TRSRTransformation.blockCenterToCorner(t));
-                    }
-                    if (transform.has("thirdperson_lefthand")) {
-                        TRSRTransformation t = GSON.fromJson(transform.get("thirdperson_lefthand"), TRSRTransformation.class);
-                        transform.remove("thirdperson_lefthand");
-                        transforms.put(TransformType.THIRD_PERSON_LEFT_HAND, TRSRTransformation.blockCenterToCorner(t));
-                    }
-                    if (transform.has("firstperson")) {
-                        TRSRTransformation t = GSON.fromJson(transform.get("firstperson"), TRSRTransformation.class);
-                        transform.remove("firstperson");
-                        transforms.put(TransformType.FIRST_PERSON_RIGHT_HAND, TRSRTransformation.blockCenterToCorner(t));
-                    }
-                    if (transform.has("firstperson_righthand")) {
-                        TRSRTransformation t = GSON.fromJson(transform.get("firstperson_righthand"), TRSRTransformation.class);
-                        transform.remove("firstperson_righthand");
-                        transforms.put(TransformType.FIRST_PERSON_RIGHT_HAND, TRSRTransformation.blockCenterToCorner(t));
-                    }
-                    if (transform.has("firstperson_lefthand")) {
-                        TRSRTransformation t = GSON.fromJson(transform.get("firstperson_lefthand"), TRSRTransformation.class);
-                        transform.remove("firstperson_lefthand");
-                        transforms.put(TransformType.FIRST_PERSON_LEFT_HAND, TRSRTransformation.blockCenterToCorner(t));
-                    }
-                    if (transform.has("head")) {
-                        TRSRTransformation t = GSON.fromJson(transform.get("head"), TRSRTransformation.class);
-                        transform.remove("head");
-                        transforms.put(TransformType.HEAD, TRSRTransformation.blockCenterToCorner(t));
-                    }
-                    if (transform.has("gui")) {
-                        TRSRTransformation t = GSON.fromJson(transform.get("gui"), TRSRTransformation.class);
-                        transform.remove("gui");
-                        transforms.put(TransformType.GUI, TRSRTransformation.blockCenterToCorner(t));
-                    }
-                    if (transform.has("ground")) {
-                        TRSRTransformation t = GSON.fromJson(transform.get("ground"), TRSRTransformation.class);
-                        transform.remove("ground");
-                        transforms.put(TransformType.GROUND, TRSRTransformation.blockCenterToCorner(t));
-                    }
-                    if (transform.has("fixed")) {
-                        TRSRTransformation t = GSON.fromJson(transform.get("fixed"), TRSRTransformation.class);
-                        transform.remove("fixed");
-                        transforms.put(TransformType.FIXED, TRSRTransformation.blockCenterToCorner(t));
-                    }
-                    int k = transform.entrySet().size();
-                    if (transform.has("matrix")) {
-                        k--;
-                    }
-                    if (transform.has("translation")) {
-                        k--;
-                    }
-                    if (transform.has("rotation")) {
-                        k--;
-                    }
-                    if (transform.has("scale")) {
-                        k--;
-                    }
-                    if (transform.has("post-rotation")) {
-                        k--;
-                    }
-                    if (k > 0) {
-                        throw new JsonParseException("transform: allowed keys: 'thirdperson', 'firstperson', 'gui', 'head', 'matrix', 'translation', 'rotation', 'scale', 'post-rotation'");
-                    }
-                    TRSRTransformation base = TRSRTransformation.identity();
-                    if (!transform.entrySet().isEmpty()) {
-                        base = GSON.fromJson(transform, TRSRTransformation.class);
-                        base = TRSRTransformation.blockCenterToCorner(base);
-                    }
-                    IModelState state;
-                    if (transforms.isEmpty()) {
-                        state = base;
-                    } else {
-                        state = new CCModelState(Maps.immutableEnumMap(transforms), Optional.of(base));
-                    }
-                    ret = Optional.of(state);
+                    ret = Optional.of(ForgeTransformFactory.INSTANCE.getModelState(transform));
                 }
             }
         }

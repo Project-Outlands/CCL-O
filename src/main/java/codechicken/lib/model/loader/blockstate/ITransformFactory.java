@@ -36,7 +36,7 @@ public interface ITransformFactory {
 
             TRSRTransformation thirdRh = load(this, object, THIRD_PERSON_RIGHT_HAND, "thirdperson_righthand");
             TRSRTransformation thirdLh = load(this, object, THIRD_PERSON_LEFT_HAND, "thirdperson_lefthand");
-            if (thirdLh == TRSRTransformation.identity()) {
+            if (!object.has("thirdperson_lefthand")) {
                 thirdLh = thirdRh;
             }
             map.put(THIRD_PERSON_RIGHT_HAND, thirdRh);
@@ -44,16 +44,16 @@ public interface ITransformFactory {
 
             TRSRTransformation firstRh = load(this, object, FIRST_PERSON_RIGHT_HAND, "firstperson_righthand");
             TRSRTransformation firstLh = load(this, object, FIRST_PERSON_LEFT_HAND, "firstperson_lefthand");
-            if (firstLh == TRSRTransformation.identity()) {
+            if (!object.has("firstperson_lefthand")) {
                 firstLh = firstRh;
             }
             map.put(FIRST_PERSON_RIGHT_HAND, firstRh);
             map.put(FIRST_PERSON_LEFT_HAND, firstLh);
 
-            TRSRTransformation head = load(this, object, HEAD, "firstperson_lefthand");
-            TRSRTransformation gui = load(this, object, GUI, "firstperson_lefthand");
-            TRSRTransformation ground = load(this, object, GROUND, "firstperson_lefthand");
-            TRSRTransformation fixed = load(this, object, FIXED, "firstperson_lefthand");
+            TRSRTransformation head = load(this, object, HEAD, "head");
+            TRSRTransformation gui = load(this, object, GUI, "gui");
+            TRSRTransformation ground = load(this, object, GROUND, "ground");
+            TRSRTransformation fixed = load(this, object, FIXED, "fixed");
 
             map.put(HEAD, head);
             map.put(GUI, gui);

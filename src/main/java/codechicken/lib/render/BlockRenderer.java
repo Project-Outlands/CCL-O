@@ -8,7 +8,6 @@ import codechicken.lib.render.pipeline.attribute.SideAttribute;
 import codechicken.lib.vec.Cuboid6;
 import codechicken.lib.vec.Vertex5;
 
-//TODO Ability to use this without lighting.
 public class BlockRenderer {
 
     public static class BlockFace implements IVertexSource {
@@ -166,6 +165,31 @@ public class BlockRenderer {
     public static void renderFullBlock(CCRenderState state, int sideMask) {
         state.setModel(fullBlocks.get());
         renderFaces(state, sideMask);
+    }
+
+    /** Render using the caller's packed sky/block light, without sampling world or directional lighting. */
+    public static void renderFullBlockUnlit(CCRenderState state, int sideMask, int packedLight) {
+        withoutLighting(state, packedLight, () -> renderFullBlock(state, sideMask));
+    }
+
+    /** Unlit counterpart to {@link #renderCuboid}; face masks and texture coordinates are unchanged. */
+    public static void renderCuboidUnlit(CCRenderState state, Cuboid6 bounds, int sideMask, int packedLight) {
+        withoutLighting(state, packedLight, () -> renderCuboid(state, bounds, sideMask));
+    }
+
+    private static void withoutLighting(CCRenderState state, int packedLight, Runnable draw) {
+        boolean lighting = state.computeLighting;
+        int brightness = state.brightness;
+        try {
+            state.computeLighting = false;
+            state.brightness = packedLight;
+            if (lighting && state.model != null) state.pipeline.rebuild();
+            draw.run();
+        } finally {
+            state.computeLighting = lighting;
+            state.brightness = brightness;
+            if (lighting && state.model != null) state.pipeline.rebuild();
+        }
     }
 
     /**

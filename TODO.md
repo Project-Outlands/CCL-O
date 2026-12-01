@@ -42,9 +42,9 @@ CodeChickenLib `1.12.x` / `3.3.7` TODO summary. The inventory covers 51 TODO mar
 
 ### Model / Format Features
 
-- [ ] Add material-library (`.mtl`) support to `OBJParser` (`src/main/java/codechicken/lib/render/OBJParser.java:21`).  
-  - [ ] Handle material declarations, `usemtl`, and referenced textures.  
-  - [ ] Define behavior for unsupported material properties.  
+- [x] `OBJParser.parseMaterials` returns ordered geometry parts and their MTL materials without changing the old group-only API.
+  - [x] Resolve `mtllib`, `newmtl`, `usemtl`, RGB `Kd`, `d`/`Tr` opacity and relative or namespaced `map_Kd` textures.
+  - [x] Ignore unrelated MTL properties. Reject unknown used materials and unsupported diffuse texture options (`ObjMaterialsTest`).
 - [ ] Add JSON support to `DummyBakedModel` if callers still need configurable fallback models (`src/main/java/codechicken/lib/model/DummyBakedModel.java:17`).  
 - [x] Bake only the requested oriented face in `SimpleBlockRenderer`; general and culled buckets do not overlap. `SimpleBlockFacesTest` checks all 24 orientations.
 - [ ] Complete the `CCModelBox` model conversion/API (`src/main/java/codechicken/lib/model/modelbase/CCModelBox.java:10`).  

@@ -6,9 +6,11 @@ import codechicken.lib.vec.Vector3;
 import codechicken.lib.vec.uv.UV;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.IResource;
+import net.minecraft.client.resources.IResourceManager;
 import net.minecraft.util.ResourceLocation;
 
 import java.io.*;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -18,7 +20,6 @@ import java.util.regex.Pattern;
 
 /**
  * Created by covers1624 on 6/21/2016.
- * TODO Support MatLib files.
  */
 public class OBJParser {
 
@@ -78,22 +79,51 @@ public class OBJParser {
      * @throws IOException
      */
     public static Map<String, CCModel> parseModels(InputStream input, int vertexMode, Transformation coordSystem) throws IOException {
+        Map<String, CCModel> models = new HashMap<>();
+        readGeometry(input, vertexMode, coordSystem, false, new ArrayList<>(),
+                (group, material, model) -> models.put(group, model));
+        return models;
+    }
+
+    /** Load OBJ and MTL from one pack manager. Parts retain declaration order and can share materials. */
+    public static ObjMaterials.Scene parseMaterials(ResourceLocation obj, int vertexMode, Transformation transform) throws IOException {
+        return parseMaterials(Minecraft.getMinecraft().getResourceManager(), obj, vertexMode, transform);
+    }
+
+    public static ObjMaterials.Scene parseMaterials(IResourceManager resources, ResourceLocation obj, int vertexMode, Transformation transform) throws IOException {
+        List<ObjMaterials.Part> parts = new ArrayList<>();
+        List<String> libraries = new ArrayList<>();
+        try (IResource file = resources.getResource(obj)) {
+            readGeometry(file.getInputStream(), vertexMode, transform, true, libraries,
+                    (group, material, model) -> parts.add(new ObjMaterials.Part(group, material, model)));
+        }
+        return ObjMaterials.load(resources, obj, libraries, parts);
+    }
+
+    private interface GeometrySink {
+        void accept(String group, String material, CCModel model);
+    }
+
+    private static void readGeometry(InputStream input, int vertexMode, Transformation coordSystem, boolean useMaterials,
+                                     List<String> libraries, GeometrySink sink) throws IOException {
         if (coordSystem == null) {
             coordSystem = new RedundantTransformation();
         }
         int vp = vertexMode == 7 ? 4 : 3;
 
-        HashMap<String, CCModel> modelMap = new HashMap<>();
         ArrayList<Vector3> verts = new ArrayList<>();
         ArrayList<Vector3> uvs = new ArrayList<>();
         ArrayList<Vector3> normals = new ArrayList<>();
         ArrayList<int[]> polys = new ArrayList<>();
         String modelName = "unnamed";
+        String material = null;
 
-        BufferedReader reader = new BufferedReader(new InputStreamReader(input));
+        BufferedReader reader = new BufferedReader(new InputStreamReader(input, StandardCharsets.UTF_8));
 
         String line;
         while ((line = reader.readLine()) != null) {
+            int comment = line.indexOf('#');
+            if (comment >= 0) line = line.substring(0, comment);
             line = line.replaceAll("\\s+", " ").trim();
             if (line.startsWith("#") || line.length() == 0) {
                 continue;
@@ -143,20 +173,23 @@ public class OBJParser {
                     quadulate(polys, polyVerts);
                 }
             }
-            if (line.startsWith("g ")) {
+            if (useMaterials && line.startsWith("mtllib ")) {
+                libraries.addAll(List.of(line.substring(7).split(" ")));
+            }
+            if (line.startsWith("g ") || (useMaterials && line.startsWith("usemtl "))) {
                 if (!polys.isEmpty()) {
-                    modelMap.put(modelName, CCModel.createModel(verts, uvs, normals, vertexMode, polys));
+                    sink.accept(modelName, material, CCModel.createModel(verts, uvs, normals, vertexMode, polys));
                     polys.clear();
                 }
-                modelName = line.substring(2);
+                if (line.startsWith("g ")) modelName = line.substring(2);
+                else material = line.substring(7);
             }
         }
 
         if (!polys.isEmpty()) {
-            modelMap.put(modelName, CCModel.createModel(verts, uvs, normals, vertexMode, polys));
+            sink.accept(modelName, material, CCModel.createModel(verts, uvs, normals, vertexMode, polys));
         }
 
-        return modelMap;
     }
 
     /**

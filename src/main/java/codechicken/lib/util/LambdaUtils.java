@@ -19,14 +19,19 @@ public class LambdaUtils {
      * @param <T>       What we are dealing with.
      * @return True if the predicate holds for all elements in the iterable.
      */
-    //TODO Rename. forAll
-    public static <T> boolean forEach(Iterable<T> iterable, Predicate<T> predicate) {
+    public static <T> boolean forAll(Iterable<T> iterable, Predicate<T> predicate) {
         for (T e : iterable) {
             if (!predicate.test(e)) {
                 return false;
             }
         }
         return true;
+    }
+
+    /** @deprecated Use {@link #forAll} for a predicate; the array/consumer overload is unchanged. */
+    @Deprecated
+    public static <T> boolean forEach(Iterable<T> iterable, Predicate<T> predicate) {
+        return forAll(iterable, predicate);
     }
 
     /**

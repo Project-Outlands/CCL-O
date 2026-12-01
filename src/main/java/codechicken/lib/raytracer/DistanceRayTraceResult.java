@@ -1,13 +1,13 @@
 package codechicken.lib.raytracer;
 
 import codechicken.lib.vec.Vector3;
+import codechicken.lib.util.Copyable;
 import net.minecraft.entity.Entity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.RayTraceResult;
 
-//TODO Copyable.
-public class DistanceRayTraceResult extends RayTraceResult implements Comparable<DistanceRayTraceResult> {
+public class DistanceRayTraceResult extends RayTraceResult implements Comparable<DistanceRayTraceResult>, Copyable<DistanceRayTraceResult> {
 
     /**
      * The square distance from the start of the raytrace.
@@ -41,6 +41,20 @@ public class DistanceRayTraceResult extends RayTraceResult implements Comparable
 
     public void offsetHit(BlockPos pos) {
         hitVec = hitVec.add(pos.getX(), pos.getY(), pos.getZ());
+    }
+
+    private DistanceRayTraceResult(DistanceRayTraceResult source) {
+        super(source.typeOfHit, source.hitVec, source.sideHit, source.getBlockPos() == null ? null : source.getBlockPos().toImmutable());
+        entityHit = source.entityHit;
+        subHit = source.subHit;
+        hitInfo = source.hitInfo;
+        dist = source.dist;
+    }
+
+    /** Copy the hit coordinates, block position and distance; the entity and caller-owned hitInfo stay shared. */
+    @Override
+    public DistanceRayTraceResult copy() {
+        return new DistanceRayTraceResult(this);
     }
 
     @Override

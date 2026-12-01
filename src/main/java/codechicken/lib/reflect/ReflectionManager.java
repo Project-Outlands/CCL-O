@@ -186,14 +186,19 @@ public class ReflectionManager {
      * @param <R>        The return type.
      * @return The new instance.
      */
-    @SuppressWarnings ("unchecked")
-    //TODO, if !returnType.isAssignableFrom(clazz) throw exception
     public static <R> R newInstance_Unsafe(ObfMapping mapping, Class<R> returnType, Object... params) throws IllegalAccessException, InvocationTargetException, InstantiationException {
 
-        Class<?> clazz = findClass(mapping);
+        return construct(findClass(mapping, false), mapping.s_desc, returnType, params);
+    }
+
+    static <R> R construct(Class<?> clazz, String descriptor, Class<R> returnType, Object... params) throws IllegalAccessException, InvocationTargetException, InstantiationException {
+        if (!returnType.isAssignableFrom(clazz)) {
+            throw new IllegalArgumentException("Mapped constructor " + clazz.getName() + descriptor
+                    + " cannot return the requested type " + returnType.getName());
+        }
         Constructor<?> constructor = null;
         for (Constructor<?> c : clazz.getDeclaredConstructors()) {
-            if (Type.getConstructorDescriptor(c).equals(mapping.s_desc)) {
+            if (Type.getConstructorDescriptor(c).equals(descriptor)) {
                 constructor = c;
                 break;
             }
@@ -201,7 +206,7 @@ public class ReflectionManager {
 
         if (constructor != null) {
             constructor.setAccessible(true);
-            return (R) constructor.newInstance(params);
+            return returnType.cast(constructor.newInstance(params));
         }
         return null;
     }

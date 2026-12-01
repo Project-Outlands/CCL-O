@@ -49,20 +49,20 @@ CodeChickenLib `1.12.x` / `3.3.7` TODO summary. The inventory covers 51 TODO mar
 - [ ] Add face-based models to `SimpleBlockRenderer` (`src/main/java/codechicken/lib/model/bakery/SimpleBlockRenderer.java:31`).  
 - [ ] Complete the `CCModelBox` model conversion/API (`src/main/java/codechicken/lib/model/modelbase/CCModelBox.java:10`).  
 - [ ] Consider adding more Platonic solids to `CCModelLibrary` (`src/main/java/codechicken/lib/render/CCModelLibrary.java:9`).  
-- [ ] Make `DistanceRayTraceResult` copyable (`src/main/java/codechicken/lib/raytracer/DistanceRayTraceResult.java:9`).  
+- [x] `DistanceRayTraceResult.copy()` snapshots hit geometry and distance while preserving entity and hit-info references.
 
 ### API Safety / Refactoring
 
-- [ ] Validate the type returned by `ReflectionManager.newInstance_Unsafe()` (`src/main/java/codechicken/lib/reflect/ReflectionManager.java:190`).  
-  - [ ] Reject mappings whose implementation class is not assignable to the requested return type.  
-  - [ ] Provide an actionable exception message.  
+- [x] Validate the return type of `ReflectionManager.newInstance_Unsafe()`.
+  - [x] Check assignability before initializing the implementation or invoking its constructor.
+  - [x] Include mapped class, constructor descriptor and requested type in the error (`ConstructorMappingTest`).
 - [ ] Review and simplify the defensive null checks in `FluidUtils` (`src/main/java/codechicken/lib/fluid/FluidUtils.java:16`).  
   - [ ] Confirm Forge capability and legacy fluid contracts before removing checks.  
 - [ ] Rework `TextureUtils` icon registration API (`src/main/java/codechicken/lib/texture/TextureUtils.java:35,42,48`).  
   - [ ] Move `IIconRegister` to a more appropriate type/package if API compatibility permits.  
   - [ ] Expose the collection as `List<IIconRegister>` rather than `ArrayList<IIconRegister>`.  
   - [ ] Rename `addIconRegister()` to better describe its registration behavior, with a compatibility bridge if needed.  
-- [ ] Rename `LambdaUtils.forEach()` to `forAll()` to match its all-elements predicate semantics (`src/main/java/codechicken/lib/util/LambdaUtils.java:22`).  
+- [x] Add `LambdaUtils.forAll` with short-circuit semantics; retain the deprecated predicate overload of `forEach` as a binary-compatible bridge.
 - [x] Retain `CCRSConsumer` as a per-quad adapter: offset, face and tint have a shorter lifetime than the thread-local render state.
 - [ ] Add a copy operation to the model-base compatibility layer (`src/main/java/codechicken/lib/model/modelbase/CCModelBase.java:17`, `CCModelRenderer.java:18`).  
   - [ ] Decide whether the intended wrapper should pull data from existing vanilla `ModelBase` instances.  

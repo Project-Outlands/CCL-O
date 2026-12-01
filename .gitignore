@@ -2,8 +2,11 @@
 **/build/
 !src/**/build/
 run/
+/logs/
 out/
 *test*/
+!src/test/
+!src/test/**/
 
 # Ignore Gradle GUI config
 gradle-app.setting

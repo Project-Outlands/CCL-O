@@ -5,7 +5,7 @@ import codechicken.lib.render.CCModel;
 import codechicken.lib.render.CCRenderState;
 import codechicken.lib.render.buffer.BakingVertexBuffer;
 import codechicken.lib.texture.TextureUtils.IIconRegister;
-import codechicken.lib.util.VertexDataUtils;
+import codechicken.lib.util.VectorUtils;
 import codechicken.lib.vec.Cuboid6;
 import codechicken.lib.vec.Rotation;
 import codechicken.lib.vec.Vector3;
@@ -24,12 +24,13 @@ import java.util.List;
 
 /**
  * Created by covers1624 on 26/12/2016.
- * TODO Document.
+ * Bakes an oriented unit cube. The transform triples select the attachment side (0..5), quarter turn
+ * (0..3) and UV operation. Culled geometry is returned by world face; unculled geometry is general only.
  */
 public abstract class SimpleBlockRenderer implements ISimpleBlockBakery, IIconRegister {
 
-    //TODO Face based models.
     private static final CCModel[][] models = new CCModel[6][4];
+    private static final int[][][] faceStarts = new int[6][4][6];
 
     static {
         CCModel model = CCModel.quadModel(24).generateBlock(0, Cuboid6.full);
@@ -39,6 +40,10 @@ public abstract class SimpleBlockRenderer implements ISimpleBlockBakery, IIconRe
                 m.computeNormals();
                 m.shrinkUVs(0.0005);
                 models[s][r] = m;
+                for (int start = 0; start < 24; start += 4) {
+                    EnumFacing face = VectorUtils.calcNormalSide(m.normals()[start]);
+                    faceStarts[s][r][face.getIndex()] = start;
+                }
             }
         }
     }
@@ -56,38 +61,24 @@ public abstract class SimpleBlockRenderer implements ISimpleBlockBakery, IIconRe
 
     @Override
     public List<BakedQuad> bakeQuads(EnumFacing face, IExtendedBlockState state) {
-        BakingVertexBuffer buffer = BakingVertexBuffer.create();
-        Triple<Integer, Integer, UVTransformation> worldData = getWorldTransforms(state);
-        CCRenderState ccrs = CCRenderState.instance();
-        ccrs.reset();
-        ccrs.startDrawing(0x7, DefaultVertexFormats.ITEM, buffer);
-        models[worldData.getLeft()][worldData.getMiddle()].render(ccrs, worldData.getRight());
-        buffer.finishDrawing();
-        List<BakedQuad> quads = buffer.bake();
-        if (face == null && !shouldCull()) {
-            return quads;
-        } else if (face != null) {
-            return VertexDataUtils.sortFaceData(quads).get(face);
-        }
-        return ImmutableList.of();
+        return (face != null) == shouldCull() ? bake(face, getWorldTransforms(state)) : ImmutableList.of();
     }
 
     @Override
     public List<BakedQuad> bakeItemQuads(EnumFacing face, ItemStack stack) {
+        return (face != null) == shouldCull() ? bake(face, getItemTransforms(stack)) : ImmutableList.of();
+    }
+
+    private List<BakedQuad> bake(EnumFacing face, Triple<Integer, Integer, UVTransformation> transforms) {
         BakingVertexBuffer buffer = BakingVertexBuffer.create();
-        Triple<Integer, Integer, UVTransformation> worldData = getItemTransforms(stack);
         CCRenderState ccrs = CCRenderState.instance();
         ccrs.reset();
         ccrs.startDrawing(0x7, DefaultVertexFormats.ITEM, buffer);
-        models[worldData.getLeft()][worldData.getMiddle()].render(ccrs, worldData.getRight());
+        int side = transforms.getLeft();
+        int rotation = transforms.getMiddle();
+        int start = face == null ? 0 : faceStarts[side][rotation][face.getIndex()];
+        models[side][rotation].render(ccrs, start, face == null ? 24 : start + 4, transforms.getRight());
         buffer.finishDrawing();
-        List<BakedQuad> quads = buffer.bake();
-
-        if (face == null && !shouldCull()) {
-            return quads;
-        } else if (face != null) {
-            return VertexDataUtils.sortFaceData(quads).get(face);
-        }
-        return ImmutableList.of();
+        return buffer.bake();
     }
 }

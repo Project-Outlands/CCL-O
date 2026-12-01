@@ -46,7 +46,7 @@ CodeChickenLib `1.12.x` / `3.3.7` TODO summary. The inventory covers 51 TODO mar
   - [ ] Handle material declarations, `usemtl`, and referenced textures.  
   - [ ] Define behavior for unsupported material properties.  
 - [ ] Add JSON support to `DummyBakedModel` if callers still need configurable fallback models (`src/main/java/codechicken/lib/model/DummyBakedModel.java:17`).  
-- [ ] Add face-based models to `SimpleBlockRenderer` (`src/main/java/codechicken/lib/model/bakery/SimpleBlockRenderer.java:31`).  
+- [x] Bake only the requested oriented face in `SimpleBlockRenderer`; general and culled buckets do not overlap. `SimpleBlockFacesTest` checks all 24 orientations.
 - [ ] Complete the `CCModelBox` model conversion/API (`src/main/java/codechicken/lib/model/modelbase/CCModelBox.java:10`).  
 - [ ] Consider adding more Platonic solids to `CCModelLibrary` (`src/main/java/codechicken/lib/render/CCModelLibrary.java:9`).  
 - [x] `DistanceRayTraceResult.copy()` snapshots hit geometry and distance while preserving entity and hit-info references.
@@ -73,7 +73,7 @@ CodeChickenLib `1.12.x` / `3.3.7` TODO summary. The inventory covers 51 TODO mar
 - [ ] Document the configuration translation-key generation rules (`src/main/java/codechicken/lib/configuration/IConfigTag.java:56`).  
 - [ ] Document the public texture/resource APIs (`src/main/java/codechicken/lib/texture/IItemBlockTextureProvider.java:9`, `CustomIResource.java:17`).  
 - [x] Document the vertex consumers' lifetimes and data layout, and the atlas sampling and interpolation in `DigIconParticle`.
-- [ ] Document the model bakery and loader APIs (`src/main/java/codechicken/lib/model/bakery/SimpleBlockRenderer.java:27`, `SubBlockBakery.java:33`, `SubBlockStateKeyGenerator.java:12`, `SubItemStackKeyGenerator.java:12`, `src/main/java/codechicken/lib/model/loader/cube/CCModelCube.java:25`).  
+- [x] Document cube orientation, face selection, per-metadata bakery dispatch, cache keys and the `ccl:cube` layered texture syntax.
 - [ ] Document and reorder the utility methods in `RenderUtils` (`src/main/java/codechicken/lib/render/RenderUtils.java:22`).  
 
 ### Compatibility / Cleanup

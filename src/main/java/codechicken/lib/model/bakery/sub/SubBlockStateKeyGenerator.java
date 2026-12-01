@@ -9,7 +9,8 @@ import java.util.Map;
 
 /**
  * Created by covers1624 on 27/12/2016.
- * TODO Document.
+ * Selects a cache-key generator by block metadata, or the default block key if none is registered.
+ * A custom key must distinguish every extended-state value that changes the baked geometry.
  */
 public class SubBlockStateKeyGenerator implements IBlockStateKeyGenerator {
 

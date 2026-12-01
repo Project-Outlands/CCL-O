@@ -22,7 +22,9 @@ import java.util.function.Function;
 
 /**
  * Created by covers1624 on 19/11/2016.
- * TODO Document that this exists and what it does to jsons.
+ * The {@code ccl:cube} model retextures a vanilla cube per render layer. A texture key such as
+ * {@code north_cutout} selects a face and layer; plain face names select solid. The solid layer's
+ * {@code particle} texture supplies the baked model's particle sprite.
  */
 public class CCModelCube implements IModel {
 

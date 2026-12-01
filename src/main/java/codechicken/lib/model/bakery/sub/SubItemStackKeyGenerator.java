@@ -9,7 +9,8 @@ import java.util.Map;
 
 /**
  * Created by covers1624 on 30/12/2016.
- * TODO Document.
+ * Selects a cache-key generator by stack metadata. Register a generator for models whose geometry depends
+ * on additional stack data (such as NBT); otherwise the standard item key is used.
  */
 public class SubItemStackKeyGenerator implements IItemStackKeyGenerator {
 

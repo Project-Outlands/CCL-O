@@ -30,7 +30,8 @@ import java.util.Map;
 
 /**
  * Created by covers1624 on 26/12/2016.
- * TODO Document.
+ * Dispatches world and item baking by block metadata. Register each metadata bakery and, if its output
+ * depends on more than metadata, its cache-key generators. An unregistered metadata value emits no quads.
  */
 public class SubBlockBakery implements ILayeredBlockBakery, IIconRegister {
 

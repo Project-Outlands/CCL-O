@@ -6,6 +6,9 @@ import codechicken.lib.render.shader.ShaderProgram.UniformEntry.FloatUniformEntr
 import codechicken.lib.render.shader.ShaderProgram.UniformEntry.IntUniformEntry;
 import codechicken.lib.render.shader.ShaderProgram.UniformEntry.MatrixUniformEntry;
 import codechicken.lib.vec.Matrix4;
+import net.minecraft.crash.CrashReport;
+import net.minecraft.crash.CrashReportCategory;
+import net.minecraft.util.ReportedException;
 import gnu.trove.map.hash.TIntObjectHashMap;
 import gnu.trove.map.hash.TObjectIntHashMap;
 import org.apache.commons.lang3.tuple.ImmutablePair;
@@ -21,7 +24,6 @@ import java.util.function.Predicate;
 
 import static org.lwjgl.opengl.GL11.GL_FALSE;
 
-//TODO Better error throwing, Use MC's CrashReportCategory.
 public class ShaderProgram {
 
     public static final IUniformCallback NULL_UNIFORM_CONSUMER = cache -> {
@@ -52,7 +54,7 @@ public class ShaderProgram {
         this.onLink = onLink;
         programID = GL20.glCreateProgram();
         if (programID == 0) {
-            throw new RuntimeException("Unable to create new ShaderProgram! GL Allocation has failed.");
+            throw failure("create program", programID, "none", "GL returned zero");
         }
     }
 
@@ -85,10 +87,21 @@ public class ShaderProgram {
             shaderObjects.forEach(shaderObject -> shaderObject.onShaderLink(programID));
 
             if (GL20.glGetProgrami(programID, GL20.GL_LINK_STATUS) == GL_FALSE) {
-                throw new RuntimeException(String.format("ShaderProgram validation has failed!\n%s", OpenGLUtils.glGetProgramInfoLog(programID)));
+                throw failure("link program", programID, shaderObjects.stream().map(ShaderObject::description).toList().toString(),
+                        OpenGLUtils.glGetProgramInfoLog(programID));
             }
             isInvalid = false;
         }
+    }
+
+    static ReportedException failure(String operation, int objectId, String shaders, String log) {
+        CrashReport report = CrashReport.makeCrashReport(new IllegalStateException(operation + ": " + log), "Shader " + operation);
+        CrashReportCategory category = report.makeCategory("CodeChickenLib shader");
+        category.addCrashSection("Operation", operation);
+        category.addCrashSection("GL object ID", objectId);
+        category.addCrashSection("Shaders", shaders);
+        category.addCrashSection("Driver log", log);
+        return new ReportedException(report);
     }
 
     /**

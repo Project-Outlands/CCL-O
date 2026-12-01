@@ -19,6 +19,8 @@ import codechicken.lib.render.item.CCRenderItem;
 import codechicken.lib.render.item.entity.WrappedEntityItemRenderer;
 import codechicken.lib.render.item.map.MapRenderRegistry;
 import codechicken.lib.render.particle.CustomParticleHandler;
+import codechicken.lib.render.shader.ShaderHelper;
+import codechicken.lib.util.ResourceUtils;
 import codechicken.lib.texture.TextureUtils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderItem;
@@ -56,6 +58,7 @@ public class ProxyClient extends Proxy {
         super.preInit();
 
         OpenGLUtils.loadCaps();
+        ResourceUtils.registerReloadListener(ShaderHelper::invalidateSources);
         CustomParticleHandler.init();
         CCBlockStateLoader.initialize();
         ModelBakery.init();

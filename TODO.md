@@ -30,14 +30,14 @@ CodeChickenLib `1.12.x` / `3.3.7` TODO summary. The inventory covers 51 TODO mar
 - [x] Index atlas sprite UV ranges into spatial buckets for `VertexDataUtils.getSpriteForUV`.
   - [x] Invalidate at stitch start and publish a fresh atlas snapshot after stitching (`SpriteIndexTest`).
   - [x] Synchronize snapshot publication and never traverse the mutable uploaded-sprite map on a cached lookup.
-- [ ] Cache shader resource reads in `ShaderHelper` where dynamic shader loading permits it (`src/main/java/codechicken/lib/render/shader/ShaderHelper.java:10`).  
-  - [ ] Key cached content by resource identity and reload/version state.  
-  - [ ] Avoid stale resources during development reloads.  
+- [x] Cache named shader sources in `ShaderHelper`; arbitrary input streams are not cached.
+  - [x] Scope entries to resource manager and `ResourceLocation`.
+  - [x] Clear on resource reload; `ShaderResourceTest` checks same-manager refresh and manager replacement.
 - [ ] Expand `GlStateTracker` into a useful GL leak analyzer (`src/main/java/codechicken/lib/render/state/GlStateTracker.java:14-16`).  
   - [ ] Compare saved pre/post states automatically.  
   - [ ] Detect changes made through both raw OpenGL and `GlStateManager`.  
   - [ ] Cover the remaining relevant GL state categories.  
-- [ ] Improve shader failure reporting in `ShaderProgram` with Minecraft crash-report categories (`src/main/java/codechicken/lib/render/shader/ShaderProgram.java:24`).  
+- [x] Report shader compile/link failures with the operation, GL object ID, shader descriptors and driver log in a Minecraft crash-report category.
 - [ ] Verify and optimize the custom block-damage rendering path before adding caching or reuse (`src/main/java/codechicken/lib/render/block/BlockRenderingRegistry.java:91`).  
 
 ### Model / Format Features

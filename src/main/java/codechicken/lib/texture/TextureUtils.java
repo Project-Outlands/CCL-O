@@ -33,21 +33,23 @@ import java.util.List;
 
 public class TextureUtils {
 
-    //TODO, Move this somewhere else.
-    public interface IIconRegister {
+    /** @deprecated Use the top-level {@link codechicken.lib.texture.IIconRegister}. */
+    @Deprecated
+    public interface IIconRegister extends codechicken.lib.texture.IIconRegister {}
 
-        @SideOnly (Side.CLIENT)
-        void registerIcons(TextureMap textureMap);
-    }
-
-    //TODO, change field to List not ArrayList
-    private static ArrayList<IIconRegister> iconRegisters = new ArrayList<>();
+    private static final List<codechicken.lib.texture.IIconRegister> iconRegisters = new ArrayList<>();
 
     @Deprecated//Use TextureUtils::getTexture
     public static Function<ResourceLocation, TextureAtlasSprite> bakedTextureGetter = TextureUtils::getTexture;
 
-    //TODO Rename this.
+    /** @deprecated Use {@link #registerAtlasSprites}. */
+    @Deprecated
     public static void addIconRegister(IIconRegister registrar) {
+        registerAtlasSprites(registrar);
+    }
+
+    /** Subscribe once, during client setup. The callback runs on each block-atlas stitch. */
+    public static void registerAtlasSprites(codechicken.lib.texture.IIconRegister registrar) {
         iconRegisters.add(registrar);
     }
 
@@ -61,7 +63,7 @@ public class TextureUtils {
             CCLLog.big(Level.WARN, 100, "");
             return;
         }
-        for (IIconRegister reg : iconRegisters) {
+        for (codechicken.lib.texture.IIconRegister reg : iconRegisters) {
             reg.registerIcons(event.getMap());
         }
     }

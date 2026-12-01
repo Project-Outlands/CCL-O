@@ -53,7 +53,8 @@ public interface IConfigTag<E extends IConfigTag> extends IConfigValue<E>, ISeri
 
     /**
      * Returns a name fit for localization based on the tree.
-     * //TODO Explain how name is generated.
+     * Names are joined from the root through this tag with literal dots, without escaping or case conversion.
+     * For example, a child named {@code size} under {@code config.render} yields {@code config.render.size}.
      *
      * @return The name for localization.
      */

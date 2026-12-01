@@ -14,7 +14,8 @@ import java.io.InputStream;
 
 /**
  * Created by covers1624 on 2/11/2016.
- * TODO Document.
+ * Supplies PNG-encoded pixels under a replacement resource ID. Pack name and metadata come from the
+ * wrapped resource. The image stream is single-use; closing this resource also closes the wrapped one.
  */
 public class CustomIResource implements IResource {
 

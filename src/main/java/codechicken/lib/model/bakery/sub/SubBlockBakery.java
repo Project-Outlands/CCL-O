@@ -134,8 +134,8 @@ public class SubBlockBakery implements ILayeredBlockBakery, IIconRegister {
     @SideOnly (Side.CLIENT)
     public void registerIcons(TextureMap textureMap) {
         for (IBlockBakery bakery : subBakeries.values()) {
-            if (bakery instanceof IIconRegister) {
-                ((IIconRegister) bakery).registerIcons(textureMap);
+            if (bakery instanceof codechicken.lib.texture.IIconRegister registrar) {
+                registrar.registerIcons(textureMap);
             }
         }
     }

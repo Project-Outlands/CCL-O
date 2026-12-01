@@ -6,7 +6,8 @@ import net.minecraft.util.EnumFacing;
 
 /**
  * Created by covers1624 on 30/10/2016.
- * TODO Document.
+ * Supplies the stitched block-atlas sprite for each face of a block's item model. The bakery calls
+ * this for all six faces with the rendered stack; return a missing sprite for an unsupported variant.
  */
 public interface IItemBlockTextureProvider {
 

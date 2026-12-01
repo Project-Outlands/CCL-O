@@ -7,10 +7,23 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraftforge.client.event.TextureStitchEvent;
 import org.junit.Test;
+import java.util.ArrayList;
+import java.util.List;
 
 import static org.junit.Assert.*;
 
 public class SpriteIndexTest {
+    @Test
+    public void dispatchesModernAndLegacySubscribersToTheSameAtlas() {
+        List<TextureMap> calls = new ArrayList<>();
+        TextureUtils.IIconRegister legacy = calls::add;
+        TextureUtils.addIconRegister(legacy);
+        TextureUtils.registerAtlasSprites(calls::add);
+        TextureMap atlas = new TextureMap("textures");
+        new TextureUtils().textureLoad(new TextureStitchEvent.Pre(atlas));
+        assertEquals(List.of(atlas, atlas), calls);
+    }
+
     @Test
     public void snapshotIsReplacedOnRestitchAndPreservesBoundaryHits() {
         TextureMap atlas = new TextureMap("textures");

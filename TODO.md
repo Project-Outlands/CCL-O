@@ -58,10 +58,10 @@ CodeChickenLib `1.12.x` / `3.3.7` TODO summary. The inventory covers 51 TODO mar
   - [x] Include mapped class, constructor descriptor and requested type in the error (`ConstructorMappingTest`).
 - [ ] Review and simplify the defensive null checks in `FluidUtils` (`src/main/java/codechicken/lib/fluid/FluidUtils.java:16`).  
   - [ ] Confirm Forge capability and legacy fluid contracts before removing checks.  
-- [ ] Rework `TextureUtils` icon registration API (`src/main/java/codechicken/lib/texture/TextureUtils.java:35,42,48`).  
-  - [ ] Move `IIconRegister` to a more appropriate type/package if API compatibility permits.  
-  - [ ] Expose the collection as `List<IIconRegister>` rather than `ArrayList<IIconRegister>`.  
-  - [ ] Rename `addIconRegister()` to better describe its registration behavior, with a compatibility bridge if needed.  
+- [x] Rework `TextureUtils` icon registration API.
+  - [x] Add a top-level texture `IIconRegister`; keep the nested interface as a subtype for existing binaries.
+  - [x] Declare the internal callback collection as `List` without exposing mutable storage to callers.
+  - [x] Add `registerAtlasSprites` and retain `addIconRegister` as a bridge. Both receive stitch callbacks in `SpriteIndexTest`.
 - [x] Add `LambdaUtils.forAll` with short-circuit semantics; retain the deprecated predicate overload of `forEach` as a binary-compatible bridge.
 - [x] Retain `CCRSConsumer` as a per-quad adapter: offset, face and tint have a shorter lifetime than the thread-local render state.
 - [ ] Add a copy operation to the model-base compatibility layer (`src/main/java/codechicken/lib/model/modelbase/CCModelBase.java:17`, `CCModelRenderer.java:18`).  
@@ -70,8 +70,8 @@ CodeChickenLib `1.12.x` / `3.3.7` TODO summary. The inventory covers 51 TODO mar
 
 ### Documentation
 
-- [ ] Document the configuration translation-key generation rules (`src/main/java/codechicken/lib/configuration/IConfigTag.java:56`).  
-- [ ] Document the public texture/resource APIs (`src/main/java/codechicken/lib/texture/IItemBlockTextureProvider.java:9`, `CustomIResource.java:17`).  
+- [x] Document the root-to-leaf, dot-separated translation keys on `IConfigTag`.
+- [x] Document the item-block sprite provider and single-use PNG/metadata wrapper contracts.
 - [x] Document the vertex consumers' lifetimes and data layout, and the atlas sampling and interpolation in `DigIconParticle`.
 - [x] Document cube orientation, face selection, per-metadata bakery dispatch, cache keys and the `ccl:cube` layered texture syntax.
 - [ ] Document and reorder the utility methods in `RenderUtils` (`src/main/java/codechicken/lib/render/RenderUtils.java:22`).  
@@ -81,9 +81,9 @@ CodeChickenLib `1.12.x` / `3.3.7` TODO summary. The inventory covers 51 TODO mar
 - [ ] Decide whether the `1.13` compatibility TODOs are still relevant to the maintained `1.12.x` branch (`src/main/java/codechicken/lib/render/item/CCRenderItem.java:100`, `src/main/java/codechicken/lib/model/bakedmodels/ModelProperties.java:64`).  
   - [ ] Remove stale migration comments if the behavior is intentionally 1.12-only.  
   - [ ] Otherwise move the compatibility work to the appropriate version branch or issue.  
-- [ ] Decide whether individual `ICCBlockRenderer` implementations should own icon registration rather than `BlockRenderingRegistry` (`src/main/java/codechicken/lib/render/block/BlockRenderingRegistry.java:31`).  
+- [x] Renderers own sprite declarations; keep automatic callback subscription at render-type registration for compatibility.
 - [ ] Review the tooltip clipping workaround in `GuiDraw` and implement correct top-bound clipping (`src/main/java/codechicken/lib/gui/GuiDraw.java:160`).  
-- [ ] Clarify the intended scope of automatic block-model and texture registration before changing the public API (`src/main/java/codechicken/lib/texture/TextureUtils.java:35`, `BlockRenderingRegistry.java:31`).  
+- [x] Atlas callbacks register sprites only. Block, model and render-type registration remain explicit.
 
 ### Deferred / Archive
 

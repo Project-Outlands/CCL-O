@@ -6,7 +6,7 @@ import codechicken.lib.reflect.ObfMapping;
 import codechicken.lib.reflect.ReflectionManager;
 import codechicken.lib.render.buffer.BakingVertexBuffer;
 import codechicken.lib.texture.TextureUtils;
-import codechicken.lib.texture.TextureUtils.IIconRegister;
+import codechicken.lib.texture.IIconRegister;
 import codechicken.lib.util.TransformUtils;
 import com.google.common.collect.ImmutableList;
 import net.minecraft.block.state.IBlockState;
@@ -28,7 +28,8 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * TODO, Individual ICCBlockRenderer's should implement IIconRegister and register it themselves.
+ * Registering a renderer also subscribes its IIconRegister to atlas stitching; do not subscribe it twice.
+ * The renderer owns sprite declarations. Model and block registration remain the mod's responsibility.
  * Created by covers1624 on 8/09/2016.
  */
 public class BlockRenderingRegistry {
@@ -48,7 +49,7 @@ public class BlockRenderingRegistry {
             ObfMapping mapping = new ObfMapping("net/minecraft/client/Minecraft", "field_175618_aM");
             ReflectionManager.setField(mapping, mc, newDispatcher);
 
-            TextureUtils.addIconRegister(newDispatcher);
+            TextureUtils.registerAtlasSprites(newDispatcher);
 
             initialized = true;
         }
@@ -79,7 +80,7 @@ public class BlockRenderingRegistry {
         }
         blockRendererList.put(type, renderer);
         if (renderer instanceof IIconRegister) {
-            TextureUtils.addIconRegister((IIconRegister) renderer);
+            TextureUtils.registerAtlasSprites((IIconRegister) renderer);
         }
     }
 

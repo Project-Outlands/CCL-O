@@ -54,10 +54,12 @@ import java.util.stream.StreamSupport;
 /**
  * Created by covers1624 on 17/11/2016.
  * TODO, Vanilla Predicate support inside json. Maybe allow variants inside predicates??
- * TODO, Allow all unhandled BlockState Json data to be passed to custom IModels.
  * TODO, Custom Sided particle system from json maybe / support for sided particles loaded from this loader.
  */
 public class CCBlockStateLoader {
+
+    private static final Set<String> BLOCKSTATE_KEYS = Set.of("ccl_marker", "variant_sets", "missing_variants",
+            "texture_domain", "defaults", "variants", "sub_model");
 
     public static final Gson VARIANT_GSON = new GsonBuilder().registerTypeAdapter(CCVariant.class, new CCVariant.Deserializer()).create();
     public static CCBlockStateLoader INSTANCE = new CCBlockStateLoader();
@@ -318,10 +320,11 @@ public class CCBlockStateLoader {
                     }
 
                     //Deserialize the default variant if one exists.
-                    CCVariant defaultVariant = null;
-                    if (object.has("defaults")) {
-                        defaultVariant = VARIANT_GSON.fromJson(object.get("defaults"), CCVariant.class);
-                    }
+                    CCVariant defaultVariant = object.has("defaults")
+                            ? VARIANT_GSON.fromJson(object.get("defaults"), CCVariant.class) : new CCVariant();
+                    Map<String, String> rootData = new LinkedHashMap<>();
+                    CCVariant.Deserializer.readModelData(object, BLOCKSTATE_KEYS, rootData);
+                    rootData.forEach(defaultVariant.customData::putIfAbsent);
 
                     //Initialize any known missing variant values with the default variant or a blank one if there is no default.
                     for (String variant : missingVariants) {
@@ -345,22 +348,14 @@ public class CCBlockStateLoader {
                     //From the possible combos, compile our variants.
                     for (String var : possibleCombos) {
                         Map<String, String> kvArray = ArrayUtils.convertKeyValueArrayToMap(var.split(","));
-                        CCVariant finalVariant = new CCVariant();
-                        if (defaultVariant != null) {
-                            finalVariant = defaultVariant.copy();
-                        }
-                        compiledVariants.put(var, compileVariant(finalVariant.copy(), kvArray, variants));
+                        compiledVariants.put(var, compileVariant(defaultVariant.copy(), kvArray, variants));
                     }
                     //Compile out sub model variants.
                     for (Entry<String, Map<String, Map<String, CCVariant>>> subModelVariantEntry : subModels.entrySet()) {
                         Map<String, CCVariant> compiledVariants2 = new LinkedHashMap<>();
                         for (String var : possibleCombos) {
                             Map<String, String> kvArray = ArrayUtils.convertKeyValueArrayToMap(var.split(","));
-                            CCVariant finalVariant = new CCVariant();
-                            if (defaultVariant != null) {
-                                finalVariant = defaultVariant.copy();
-                            }
-                            compiledVariants2.put(var, compileVariant(finalVariant.copy(), kvArray, subModelVariantEntry.getValue()));
+                            compiledVariants2.put(var, compileVariant(defaultVariant.copy(), kvArray, subModelVariantEntry.getValue()));
                         }
                         compiledSubModelVariants.put(subModelVariantEntry.getKey(), compiledVariants2);
                     }
@@ -378,7 +373,7 @@ public class CCBlockStateLoader {
                         boolean gui3d = variant.gui3d.orElse(true);
                         int weight = variant.weight.orElse(1);
 
-                        if (variant.hasModel() && !hasSubModels && !variant.hasTextures() && !variant.hasCustomData() && variant.state.get() instanceof ModelRotation) {
+                        if (variant.hasModel() && !hasSubModels && !variant.hasTextures() && !variant.hasCustomData() && variant.state.orElse(null) instanceof ModelRotation) {
                             vars.add(new Variant(variant.model, ((ModelRotation) variant.state.get()), uvLock, weight));
                         } else if (!hasSubModels) {
                             vars.add(new CCFinalVariant(variant.model, variant.state, uvLock, smooth, gui3d, weight, variant.textures, textureDomain, variant.customData));

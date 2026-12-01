@@ -48,13 +48,11 @@ public class CCFinalVariant extends Variant {
     @Override
     public IModel process(IModel base) {
 
-        boolean hasBase = base != ModelLoaderRegistry.getMissingModel();
+        return base == ModelLoaderRegistry.getMissingModel() ? base : configureModel(base);
+    }
 
-        if (hasBase) {
-            base = base.retexture(textures).smoothLighting(smooth).gui3d(gui3d).uvlock(isUvLock()).process(customData);
-        }
-
-        return base;
+    IModel configureModel(IModel base) {
+        return base.retexture(textures).smoothLighting(smooth).gui3d(gui3d).uvlock(isUvLock()).process(customData);
     }
 
     @Override

@@ -39,7 +39,7 @@ public class CCVariant implements Copyable<CCVariant> {
         this.gui3d = variant.gui3d;
         this.weight = variant.weight;
         this.textures = new HashMap<>(variant.textures);
-        this.customData = new HashMap<>(customData);
+        this.customData = new HashMap<>(variant.customData);
         this.subVariants = new LinkedHashMap<>(variant.subVariants);
     }
 
@@ -145,6 +145,15 @@ public class CCVariant implements Copyable<CCVariant> {
 
     public static class Deserializer implements JsonDeserializer<CCVariant> {
 
+        private static final Set<String> VARIANT_KEYS = Set.of("model", "textures", "x", "y", "display", "transform",
+                "uvlock", "smooth_lighting", "gui3d", "weight", "variants", "custom");
+
+        static void readModelData(JsonObject json, Set<String> consumed, Map<String, String> data) {
+            for (Entry<String, JsonElement> entry : json.entrySet()) {
+                if (!consumed.contains(entry.getKey())) data.put(entry.getKey(), entry.getValue().toString());
+            }
+        }
+
         public static ResourceLocation getBlockLocation(String location) {
             ResourceLocation tmp = new ResourceLocation(location);
             return new ResourceLocation(tmp.getNamespace(), "block/" + tmp.getPath());
@@ -196,13 +205,10 @@ public class CCVariant implements Copyable<CCVariant> {
                 variant.subVariants.putAll(CCBlockStateLoader.parseVariants(new LinkedHashMap<>(), json.getAsJsonObject("variants")));
             }
 
+            readModelData(json, VARIANT_KEYS, variant.customData);
             if (json.has("custom")) {
                 for (Entry<String, JsonElement> e : json.get("custom").getAsJsonObject().entrySet()) {
-                    if (e.getValue().isJsonNull()) {
-                        variant.customData.put(e.getKey(), null);
-                    } else {
-                        variant.customData.put(e.getKey(), e.getValue().toString());
-                    }
+                    variant.customData.put(e.getKey(), e.getValue().toString());
                 }
             }
 

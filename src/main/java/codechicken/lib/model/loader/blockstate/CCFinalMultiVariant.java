@@ -9,6 +9,7 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.client.model.IModel;
 import net.minecraftforge.client.model.ModelLoaderRegistry;
 import net.minecraftforge.common.model.IModelState;
+import net.minecraftforge.common.model.TRSRTransformation;
 
 import java.util.LinkedList;
 import java.util.List;
@@ -25,8 +26,8 @@ public class CCFinalMultiVariant extends Variant {
     private IModelState state;
 
     public CCFinalMultiVariant(CCVariant baseVariant, String textureDomain, Map<String, CCVariant> subModels) {
-        super(baseVariant.model == null ? new ResourceLocation("builtin/missing") : baseVariant.model, baseVariant.state.get() instanceof ModelRotation ? ((ModelRotation) baseVariant.state.get()) : ModelRotation.X0_Y0, baseVariant.uvLock.orElse(false), baseVariant.weight.orElse(1));
-        state = baseVariant.state.get();
+        super(baseVariant.model == null ? new ResourceLocation("builtin/missing") : baseVariant.model, baseVariant.state.orElse(null) instanceof ModelRotation rotation ? rotation : ModelRotation.X0_Y0, baseVariant.uvLock.orElse(false), baseVariant.weight.orElse(1));
+        state = baseVariant.state.orElse(TRSRTransformation.identity());
         this.baseVariant = makeFinalVariant(baseVariant, textureDomain);
         this.baseProperties = new ModelProperties(baseVariant.smooth.orElse(true), baseVariant.gui3d.orElse(true));
         for (CCVariant subModel : subModels.values()) {
@@ -62,7 +63,7 @@ public class CCFinalMultiVariant extends Variant {
         boolean smooth = variant.smooth.orElse(true);
         boolean gui3d = variant.gui3d.orElse(true);
         int weight = variant.weight.orElse(1);
-        if (variant.hasModel() && !variant.hasTextures() && !variant.hasCustomData() && variant.state.get() instanceof ModelRotation) {
+        if (variant.hasModel() && !variant.hasTextures() && !variant.hasCustomData() && variant.state.orElse(null) instanceof ModelRotation) {
             return new Variant(variant.model, ((ModelRotation) variant.state.get()), uvLock, weight);
         } else {
             return new CCFinalVariant(variant.model, variant.state, uvLock, smooth, gui3d, weight, variant.textures, textureDomain, variant.customData);

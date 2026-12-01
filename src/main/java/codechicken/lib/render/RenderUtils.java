@@ -19,7 +19,8 @@ import net.minecraftforge.fluids.Fluid;
 import net.minecraftforge.fluids.FluidStack;
 import org.lwjgl.opengl.GL11;
 
-//TODO Document and reorder things in here.
+/** Client render-thread helpers. Geometry appenders require a bound, drawing buffer; methods ending in
+ * {@code GL} start and flush their own fluid batch and must not be called inside another batch. */
 public class RenderUtils {
 
     private static Vector3[] vectors = new Vector3[8];
@@ -47,59 +48,7 @@ public class RenderUtils {
         }
     }
 
-    public static void renderFluidQuad(Vector3 point1, Vector3 point2, Vector3 point3, Vector3 point4, TextureAtlasSprite icon, double res) {
-        renderFluidQuad(point2, vectors[0].set(point4).subtract(point1), vectors[1].set(point1).subtract(point2), icon, res);
-    }
-
-    /**
-     * Draws a tessellated quadrilateral bottom to top, left to right
-     *
-     * @param base The bottom left corner of the quad
-     * @param wide The bottom of the quad
-     * @param high The left side of the quad
-     * @param res  Units per icon
-     */
-    public static void renderFluidQuad(Vector3 base, Vector3 wide, Vector3 high, TextureAtlasSprite icon, double res) {
-        BufferBuilder r = CCRenderState.instance().getBuffer();
-        double u1 = icon.getMinU();
-        double du = icon.getMaxU() - icon.getMinU();
-        double v2 = icon.getMaxV();
-        double dv = icon.getMaxV() - icon.getMinV();
-
-        double wlen = wide.mag();
-        double hlen = high.mag();
-
-        double x = 0;
-        while (x < wlen) {
-            double rx = wlen - x;
-            if (rx > res) {
-                rx = res;
-            }
-
-            double y = 0;
-            while (y < hlen) {
-                double ry = hlen - y;
-                if (ry > res) {
-                    ry = res;
-                }
-
-                Vector3 dx1 = vectors[2].set(wide).multiply(x / wlen);
-                Vector3 dx2 = vectors[3].set(wide).multiply((x + rx) / wlen);
-                Vector3 dy1 = vectors[4].set(high).multiply(y / hlen);
-                Vector3 dy2 = vectors[5].set(high).multiply((y + ry) / hlen);
-
-                r.pos(base.x + dx1.x + dy2.x, base.y + dx1.y + dy2.y, base.z + dx1.z + dy2.z).tex(u1, v2 - ry / res * dv).endVertex();
-                r.pos(base.x + dx1.x + dy1.x, base.y + dx1.y + dy1.y, base.z + dx1.z + dy1.z).tex(u1, v2).endVertex();
-                r.pos(base.x + dx2.x + dy1.x, base.y + dx2.y + dy1.y, base.z + dx2.z + dy1.z).tex(u1 + rx / res * du, v2).endVertex();
-                r.pos(base.x + dx2.x + dy2.x, base.y + dx2.y + dy2.y, base.z + dx2.z + dy2.z).tex(u1 + rx / res * du, v2 - ry / res * dv).endVertex();
-
-                y += ry;
-            }
-
-            x += rx;
-        }
-    }
-
+    /** Translate the current matrix by the negative interpolated entity position. */
     public static void translateToWorldCoords(Entity entity, float frame) {
         double interpPosX = entity.lastTickPosX + (entity.posX - entity.lastTickPosX) * frame;
         double interpPosY = entity.lastTickPosY + (entity.posY - entity.lastTickPosY) * frame;
@@ -176,21 +125,7 @@ public class RenderUtils {
         ccrs.draw();
     }
 
-    public static void renderFluidCuboid(Cuboid6 bound, TextureAtlasSprite tex, double res) {
-        renderFluidQuad(//bottom
-                new Vector3(bound.min.x, bound.min.y, bound.min.z), new Vector3(bound.max.x, bound.min.y, bound.min.z), new Vector3(bound.max.x, bound.min.y, bound.max.z), new Vector3(bound.min.x, bound.min.y, bound.max.z), tex, res);
-        renderFluidQuad(//top
-                new Vector3(bound.min.x, bound.max.y, bound.min.z), new Vector3(bound.min.x, bound.max.y, bound.max.z), new Vector3(bound.max.x, bound.max.y, bound.max.z), new Vector3(bound.max.x, bound.max.y, bound.min.z), tex, res);
-        renderFluidQuad(//-x
-                new Vector3(bound.min.x, bound.max.y, bound.min.z), new Vector3(bound.min.x, bound.min.y, bound.min.z), new Vector3(bound.min.x, bound.min.y, bound.max.z), new Vector3(bound.min.x, bound.max.y, bound.max.z), tex, res);
-        renderFluidQuad(//+x
-                new Vector3(bound.max.x, bound.max.y, bound.max.z), new Vector3(bound.max.x, bound.min.y, bound.max.z), new Vector3(bound.max.x, bound.min.y, bound.min.z), new Vector3(bound.max.x, bound.max.y, bound.min.z), tex, res);
-        renderFluidQuad(//-z
-                new Vector3(bound.max.x, bound.max.y, bound.min.z), new Vector3(bound.max.x, bound.min.y, bound.min.z), new Vector3(bound.min.x, bound.min.y, bound.min.z), new Vector3(bound.min.x, bound.max.y, bound.min.z), tex, res);
-        renderFluidQuad(//+z
-                new Vector3(bound.min.x, bound.max.y, bound.max.z), new Vector3(bound.min.x, bound.min.y, bound.max.z), new Vector3(bound.max.x, bound.min.y, bound.max.z), new Vector3(bound.max.x, bound.max.y, bound.max.z), tex, res);
-    }
-
+    /** Append the requested face slightly outside the unit block to avoid z-fighting. */
     public static void renderBlockOverlaySide(int x, int y, int z, int side, double tx1, double tx2, double ty1, double ty2) {
         double[] points = new double[] { x - 0.009, x + 1.009, y - 0.009, y + 1.009, z - 0.009, z + 1.009 };
 
@@ -235,6 +170,7 @@ public class RenderUtils {
         }
     }
 
+    /** Draw a camera-relative selection outline; the supplied cuboid is not modified. */
     public static void renderHitBox(EntityPlayer player, Cuboid6 cuboid, float partialTicks) {
         GlStateManager.enableBlend();
         GlStateManager.tryBlendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
@@ -249,6 +185,76 @@ public class RenderUtils {
         GlStateManager.depthMask(true);
         GlStateManager.enableTexture2D();
         GlStateManager.disableBlend();
+    }
+
+    /** Append a tiled fluid face to the active position/UV batch. Resolution must be positive. */
+    public static void renderFluidQuad(Vector3 point1, Vector3 point2, Vector3 point3, Vector3 point4, TextureAtlasSprite icon, double res) {
+        renderFluidQuad(point2, vectors[0].set(point4).subtract(point1), vectors[1].set(point1).subtract(point2), icon, res);
+    }
+
+    /**
+     * Draws a tessellated quadrilateral bottom to top, left to right
+     *
+     * @param base The bottom left corner of the quad
+     * @param wide The bottom of the quad
+     * @param high The left side of the quad
+     * @param res  Units per icon
+     */
+    public static void renderFluidQuad(Vector3 base, Vector3 wide, Vector3 high, TextureAtlasSprite icon, double res) {
+        BufferBuilder r = CCRenderState.instance().getBuffer();
+        double u1 = icon.getMinU();
+        double du = icon.getMaxU() - icon.getMinU();
+        double v2 = icon.getMaxV();
+        double dv = icon.getMaxV() - icon.getMinV();
+
+        double wlen = wide.mag();
+        double hlen = high.mag();
+
+        double x = 0;
+        while (x < wlen) {
+            double rx = wlen - x;
+            if (rx > res) {
+                rx = res;
+            }
+
+            double y = 0;
+            while (y < hlen) {
+                double ry = hlen - y;
+                if (ry > res) {
+                    ry = res;
+                }
+
+                Vector3 dx1 = vectors[2].set(wide).multiply(x / wlen);
+                Vector3 dx2 = vectors[3].set(wide).multiply((x + rx) / wlen);
+                Vector3 dy1 = vectors[4].set(high).multiply(y / hlen);
+                Vector3 dy2 = vectors[5].set(high).multiply((y + ry) / hlen);
+
+                r.pos(base.x + dx1.x + dy2.x, base.y + dx1.y + dy2.y, base.z + dx1.z + dy2.z).tex(u1, v2 - ry / res * dv).endVertex();
+                r.pos(base.x + dx1.x + dy1.x, base.y + dx1.y + dy1.y, base.z + dx1.z + dy1.z).tex(u1, v2).endVertex();
+                r.pos(base.x + dx2.x + dy1.x, base.y + dx2.y + dy1.y, base.z + dx2.z + dy1.z).tex(u1 + rx / res * du, v2).endVertex();
+                r.pos(base.x + dx2.x + dy2.x, base.y + dx2.y + dy2.y, base.z + dx2.z + dy2.z).tex(u1 + rx / res * du, v2 - ry / res * dv).endVertex();
+
+                y += ry;
+            }
+
+            x += rx;
+        }
+    }
+
+    /** Append all six faces of the bounds using the same tiled sprite. */
+    public static void renderFluidCuboid(Cuboid6 bound, TextureAtlasSprite tex, double res) {
+        renderFluidQuad(//bottom
+                new Vector3(bound.min.x, bound.min.y, bound.min.z), new Vector3(bound.max.x, bound.min.y, bound.min.z), new Vector3(bound.max.x, bound.min.y, bound.max.z), new Vector3(bound.min.x, bound.min.y, bound.max.z), tex, res);
+        renderFluidQuad(//top
+                new Vector3(bound.min.x, bound.max.y, bound.min.z), new Vector3(bound.min.x, bound.max.y, bound.max.z), new Vector3(bound.max.x, bound.max.y, bound.max.z), new Vector3(bound.max.x, bound.max.y, bound.min.z), tex, res);
+        renderFluidQuad(//-x
+                new Vector3(bound.min.x, bound.max.y, bound.min.z), new Vector3(bound.min.x, bound.min.y, bound.min.z), new Vector3(bound.min.x, bound.min.y, bound.max.z), new Vector3(bound.min.x, bound.max.y, bound.max.z), tex, res);
+        renderFluidQuad(//+x
+                new Vector3(bound.max.x, bound.max.y, bound.max.z), new Vector3(bound.max.x, bound.min.y, bound.max.z), new Vector3(bound.max.x, bound.min.y, bound.min.z), new Vector3(bound.max.x, bound.max.y, bound.min.z), tex, res);
+        renderFluidQuad(//-z
+                new Vector3(bound.max.x, bound.max.y, bound.min.z), new Vector3(bound.max.x, bound.min.y, bound.min.z), new Vector3(bound.min.x, bound.min.y, bound.min.z), new Vector3(bound.min.x, bound.max.y, bound.min.z), tex, res);
+        renderFluidQuad(//+z
+                new Vector3(bound.min.x, bound.max.y, bound.max.z), new Vector3(bound.min.x, bound.min.y, bound.max.z), new Vector3(bound.max.x, bound.min.y, bound.max.z), new Vector3(bound.max.x, bound.max.y, bound.max.z), tex, res);
     }
 
     /**
@@ -291,6 +297,7 @@ public class RenderUtils {
         GlStateManager.disableBlend();
     }
 
+    /** Convert a gas fill fraction to its nonlinear opacity fraction. */
     public static double fluidDensityToAlpha(double density) {
         return Math.pow(density, 0.4);
     }
@@ -337,7 +344,8 @@ public class RenderUtils {
     }
 
     /**
-     * Assumes that CCRenderstate is already drawing with appropriate gl state. For a separate draw call see renderFluidGaugeGL
+     * Append to an active textured batch. For liquids, the rectangle is shortened and moved to preserve
+     * its bottom edge; pass a copy if it is reused. For a separate draw call see {@link #renderFluidGaugeGL}.
      */
     public static void renderFluidGauge(FluidStack stack, Rectangle4i rect, double density, double res) {
         if (!shouldRenderFluid(stack)) {
@@ -369,6 +377,7 @@ public class RenderUtils {
         postFluidRender();
     }
 
+    /** Build the local-to-world translation, uniform scale and rotation without changing GL state. */
     public static Matrix4 getMatrix(Vector3 position, Rotation rotation, double scale) {
         return new Matrix4().translate(position).apply(new Scale(scale)).apply(rotation);
     }
@@ -380,7 +389,7 @@ public class RenderUtils {
         renderItemUniform(item, 0);
     }
 
-    /*
+    /**
      * Renders items and blocks in the world at 0,0,0 with transformations that size them appropriately
      *
      * @param spin The spin angle of the item around the y axis in degrees
@@ -402,6 +411,7 @@ public class RenderUtils {
         return fb.isStencilEnabled() || fb.enableStencil();
     }
 
+    /** Vertical displacement of the pearl animation at the given time. */
     public static float getPearlBob(double time) {
         return (float) Math.sin(time / 25 * 3.141593) * 0.1F;
     }
@@ -410,10 +420,12 @@ public class RenderUtils {
         return getTimeOffset(pos.getX(), pos.getY(), pos.getZ());
     }
 
+    /** Deterministic position-dependent phase offset for animations. */
     public static int getTimeOffset(int x, int y, int z) {
         return x * 3 + y * 5 + z * 9;
     }
 
+    /** Borrow the current thread's UV transform. The next call on that thread replaces its sprite. */
     public static IconTransformation getIconTransformation(TextureAtlasSprite sprite) {
         IconTransformation transformation = iconTransformCache.get();
         transformation.icon = sprite;

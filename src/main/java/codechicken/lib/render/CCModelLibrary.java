@@ -6,11 +6,25 @@ import codechicken.lib.vec.Vertex5;
 
 import static codechicken.lib.math.MathHelper.phi;
 
-//TODO Maybe expand to some more platonic solids at some point.
 public class CCModelLibrary {
 
     public static CCModel icosahedron4;
     public static CCModel icosahedron7;
+
+    /** Unit-radius regular octahedron; each triangular face occupies the full triangular UV tile. */
+    public static CCModel octahedron(int mode) {
+        CCModel model = CCModel.newModel(mode, 8 * (mode == 7 ? 4 : 3));
+        int index = 0;
+        for (int x : new int[]{-1, 1}) for (int y : new int[]{-1, 1}) for (int z : new int[]{-1, 1}) {
+            Vector3 a = new Vector3(x, 0, 0), b = new Vector3(0, y, 0), c = new Vector3(0, 0, z);
+            if (x*y*z < 0) { Vector3 tmp = b; b = c; c = tmp; }
+            model.verts[index++] = new Vertex5(a, .5, 0);
+            model.verts[index++] = new Vertex5(b, 0, 1);
+            model.verts[index++] = new Vertex5(c, 1, 1);
+            if (mode == 7) model.verts[index++] = new Vertex5(c.copy(), 1, 1);
+        }
+        return model.computeNormals();
+    }
 
     private static int i;
 

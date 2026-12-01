@@ -48,7 +48,7 @@ CodeChickenLib `1.12.x` / `3.3.7` TODO summary. The inventory covers 51 TODO mar
 - [x] No in-tree caller needs a configurable `DummyBakedModel`. Keep the public programmatic placeholder; packs can use vanilla empty `elements` and `display` without a dedicated loader.
 - [x] Bake only the requested oriented face in `SimpleBlockRenderer`; general and culled buckets do not overlap. `SimpleBlockFacesTest` checks all 24 orientations.
 - [x] Convert vanilla ModelBox faces and UVs into independent CCL quads and export pixel-space `CCModel` geometry.
-- [ ] Consider adding more Platonic solids to `CCModelLibrary` (`src/main/java/codechicken/lib/render/CCModelLibrary.java:9`).  
+- [x] Add an independent unit-radius octahedron mesh in triangle or quad mode. `PlatonicModelTest` verifies outward winding and all eight faces.
 - [x] `DistanceRayTraceResult.copy()` snapshots hit geometry and distance while preserving entity and hit-info references.
 
 ### API Safety / Refactoring
@@ -74,7 +74,7 @@ CodeChickenLib `1.12.x` / `3.3.7` TODO summary. The inventory covers 51 TODO mar
 - [x] Document the item-block sprite provider and single-use PNG/metadata wrapper contracts.
 - [x] Document the vertex consumers' lifetimes and data layout, and the atlas sampling and interpolation in `DigIconParticle`.
 - [x] Document cube orientation, face selection, per-metadata bakery dispatch, cache keys and the `ccl:cube` layered texture syntax.
-- [ ] Document and reorder the utility methods in `RenderUtils` (`src/main/java/codechicken/lib/render/RenderUtils.java:22`).  
+- [x] Group `RenderUtils` by drawing purpose and document batch ownership, coordinate spaces, mutated bounds and borrowed UV transforms.
 
 ### Compatibility / Cleanup
 

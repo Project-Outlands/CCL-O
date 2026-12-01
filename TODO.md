@@ -20,7 +20,7 @@ CodeChickenLib `1.12.x` / `3.3.7` TODO summary. The inventory covers 51 TODO mar
   - [ ] Support custom sided particle definitions loaded from JSON.  
 - [ ] Complete proper `BakedQuad` / `CCBakedQuad` piping in `CCRenderState` (`src/main/java/codechicken/lib/render/CCRenderState.java:36`).  
 - [ ] Add an optional no-lighting path to `BlockRenderer` (`src/main/java/codechicken/lib/render/BlockRenderer.java:11`).  
-- [ ] Extend `BakingVertexBuffer` to support triangles and quadulation (`src/main/java/codechicken/lib/render/buffer/BakingVertexBuffer.java:27`).  
+- [x] `BakingVertexBuffer` accepts independent triangles and quads. `BakingVertexBufferTest` verifies packed attributes, per-primitive sprites, and rejection of incomplete batches.
 - [ ] Add automatic block-breaking texture support for `ICCBlockRenderer` (`src/main/java/codechicken/lib/render/block/ICCBlockRenderer.java:14`).  
   - [ ] Define how custom renderers receive and apply damage-stage textures.  
   - [ ] Optimize the temporary baking and re-rendering path in `BlockRenderingRegistry.renderBlockDamage()` (`BlockRenderingRegistry.java:91`).  

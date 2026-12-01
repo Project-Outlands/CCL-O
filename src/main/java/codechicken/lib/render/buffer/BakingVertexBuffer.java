@@ -1,7 +1,6 @@
 package codechicken.lib.render.buffer;
 
 import codechicken.lib.internal.CCLLog;
-import codechicken.lib.math.MathHelper;
 import codechicken.lib.texture.TextureUtils;
 import codechicken.lib.util.VectorUtils;
 import codechicken.lib.util.VertexDataUtils;
@@ -15,6 +14,7 @@ import net.minecraft.client.renderer.vertex.VertexFormat;
 import net.minecraft.util.EnumFacing;
 import net.minecraftforge.client.model.pipeline.LightUtil;
 import org.apache.logging.log4j.Level;
+import org.lwjgl.opengl.GL11;
 
 import java.util.Arrays;
 import java.util.HashMap;
@@ -24,7 +24,7 @@ import java.util.List;
 /**
  * Created by covers1624 on 4/10/2016.
  * Creates a List of BakedQuads from a VertexBuffer. That's it really..
- * //TODO, support triangles & quadulate.
+ * Independent triangles are baked as (a, b, c, c); all four packed vertices retain their attributes.
  */
 public class BakingVertexBuffer extends BufferBuilder {
 
@@ -49,8 +49,8 @@ public class BakingVertexBuffer extends BufferBuilder {
 
     @Override
     public void begin(int glMode, VertexFormat format) {
-        if (glMode != 7) {
-            throw new IllegalArgumentException("Unable to bake GL Mode, only Quads supported! To bake triangles pipe through CCQuad then quadulate.");
+        if (glMode != GL11.GL_QUADS && glMode != GL11.GL_TRIANGLES) {
+            throw new IllegalArgumentException("Baking requires GL_QUADS or GL_TRIANGLES, got " + glMode);
         }
         super.begin(glMode, format);
     }
@@ -69,8 +69,12 @@ public class BakingVertexBuffer extends BufferBuilder {
      * @param sprite The sprite to set.
      */
     public BakingVertexBuffer setSprite(TextureAtlasSprite sprite) {
-        spriteMap.put(MathHelper.floor(getVertexCount() / 4D), sprite);
+        spriteMap.put(getVertexCount() / verticesPerPrimitive(), sprite);
         return this;
+    }
+
+    private int verticesPerPrimitive() {
+        return getDrawMode() == GL11.GL_TRIANGLES ? 3 : 4;
     }
 
     /**
@@ -123,16 +127,19 @@ public class BakingVertexBuffer extends BufferBuilder {
         if (!format.hasUvOffset(0)) {
             throw new IllegalStateException("Unable to bake format that does not have UV mappings!");
         }
-        int[] rawBuffer = Arrays.copyOf(state.getRawBuffer(), state.getRawBuffer().length);
+        int[] rawBuffer = state.getRawBuffer();
+        int vertices = verticesPerPrimitive();
+        if (state.getVertexCount() % vertices != 0) {
+            throw new IllegalStateException("Incomplete primitive: " + state.getVertexCount() + " vertices for groups of " + vertices);
+        }
+        int stride = format.getIntegerSize();
 
         List<BakedQuad> quads = new LinkedList<>();
-        TextureAtlasSprite sprite = TextureUtils.getMissingSprite();
-
-        int curr = 0;
-        int next = format.getSize();
-        int i = 0;
-        while (rawBuffer.length >= next) {
-            int[] quadData = Arrays.copyOfRange(rawBuffer, curr, next);
+        for (int curr = 0, i = 0; curr < rawBuffer.length; curr += vertices * stride, i++) {
+            int[] quadData = Arrays.copyOfRange(rawBuffer, curr, curr + 4 * stride);
+            if (vertices == 3) {
+                System.arraycopy(quadData, 2 * stride, quadData, 3 * stride, stride);
+            }
             Vector3 normal = new Vector3();
             if (format.hasNormal()) {
                 //Grab first normal.
@@ -147,9 +154,10 @@ public class BakingVertexBuffer extends BufferBuilder {
                 }
                 normal.set(VectorUtils.calculateNormal(Vector3.fromArray(posData[0]), Vector3.fromArray(posData[1]), Vector3.fromArray(posData[3])));
             }
+            TextureAtlasSprite sprite;
             if (useSprites) {
                 //Attempt to get sprite for vertex.
-                if (spriteMap.containsKey(i)) {
+                if (spriteMap.get(i) != null) {
                     //Use provided sprite for vertex.
                     sprite = spriteMap.get(i);
                 } else {
@@ -159,6 +167,8 @@ public class BakingVertexBuffer extends BufferBuilder {
                     UV uv = new UV(uvData[0], uvData[1]);
                     sprite = VertexDataUtils.getSpriteForUV(TextureUtils.getTextureMap(), uv);
                 }
+            } else {
+                sprite = TextureUtils.getMissingSprite();
             }
             //Use normal to calculate facing.
             EnumFacing facing = VectorUtils.calcNormalSide(normal);
@@ -167,9 +177,6 @@ public class BakingVertexBuffer extends BufferBuilder {
             }
             BakedQuad quad = new BakedQuad(quadData, -1, facing, sprite, useDiffuseLighting, format);
             quads.add(quad);
-            curr = next;
-            next += format.getSize();
-            i++;
         }
         return ImmutableList.copyOf(quads);
     }

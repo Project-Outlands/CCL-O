@@ -47,7 +47,7 @@ CodeChickenLib `1.12.x` / `3.3.7` TODO summary. The inventory covers 51 TODO mar
   - [x] Ignore unrelated MTL properties. Reject unknown used materials and unsupported diffuse texture options (`ObjMaterialsTest`).
 - [x] No in-tree caller needs a configurable `DummyBakedModel`. Keep the public programmatic placeholder; packs can use vanilla empty `elements` and `display` without a dedicated loader.
 - [x] Bake only the requested oriented face in `SimpleBlockRenderer`; general and culled buckets do not overlap. `SimpleBlockFacesTest` checks all 24 orientations.
-- [ ] Complete the `CCModelBox` model conversion/API (`src/main/java/codechicken/lib/model/modelbase/CCModelBox.java:10`).  
+- [x] Convert vanilla ModelBox faces and UVs into independent CCL quads and export pixel-space `CCModel` geometry.
 - [ ] Consider adding more Platonic solids to `CCModelLibrary` (`src/main/java/codechicken/lib/render/CCModelLibrary.java:9`).  
 - [x] `DistanceRayTraceResult.copy()` snapshots hit geometry and distance while preserving entity and hit-info references.
 
@@ -64,9 +64,9 @@ CodeChickenLib `1.12.x` / `3.3.7` TODO summary. The inventory covers 51 TODO mar
   - [x] Add `registerAtlasSprites` and retain `addIconRegister` as a bridge. Both receive stitch callbacks in `SpriteIndexTest`.
 - [x] Add `LambdaUtils.forAll` with short-circuit semantics; retain the deprecated predicate overload of `forEach` as a binary-compatible bridge.
 - [x] Retain `CCRSConsumer` as a per-quad adapter: offset, face and tint have a shorter lifetime than the thread-local render state.
-- [ ] Add a copy operation to the model-base compatibility layer (`src/main/java/codechicken/lib/model/modelbase/CCModelBase.java:17`, `CCModelRenderer.java:18`).  
-  - [ ] Decide whether the intended wrapper should pull data from existing vanilla `ModelBase` instances.  
-  - [ ] Define the animation-callback API before implementing the wrapper.  
+- [x] Deep-copy registered CCL parts, child links, boxes, UV offsets and poses; `CCModelRenderer.copyTo` also copies individual subtrees.
+  - [x] `VanillaModelAdapter` snapshots actual vanilla geometry, including mirrored/expanded boxes, once.
+  - [x] `animate(Consumer<T>)` runs the caller's animation on the original model then synchronizes poses. `VanillaModelAdapterTest` checks geometry, hierarchy, rotations and independent copies.
 
 ### Documentation
 

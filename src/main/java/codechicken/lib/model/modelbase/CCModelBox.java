@@ -3,11 +3,14 @@ package codechicken.lib.model.modelbase;
 import codechicken.lib.colour.Colour;
 import codechicken.lib.colour.ColourRGBA;
 import codechicken.lib.render.CCQuad;
+import codechicken.lib.render.CCModel;
+import net.minecraft.client.model.ModelBox;
+import net.minecraft.client.model.PositionTextureVertex;
 import codechicken.lib.vec.Vertex5;
 
 /**
  * Created by covers1624 on 8/24/2016.
- * TODO CCModel.
+ * Six textured faces in model (pixel) coordinates.
  */
 public class CCModelBox {
 
@@ -19,6 +22,36 @@ public class CCModelBox {
     public final float posY2;
     public final float posZ2;
     public String boxName;
+
+    public CCModelBox(ModelBox source) {
+        posX1 = source.posX1; posY1 = source.posY1; posZ1 = source.posZ1;
+        posX2 = source.posX2; posY2 = source.posY2; posZ2 = source.posZ2;
+        boxName = source.boxName;
+        quads = new CCQuad[source.quadList.length];
+        for (int face = 0; face < quads.length; face++) {
+            Vertex5[] vertices = new Vertex5[4];
+            for (int i = 0; i < 4; i++) {
+                PositionTextureVertex v = source.quadList[face].vertexPositions[i];
+                vertices[i] = new Vertex5(v.vector3D.x, v.vector3D.y, v.vector3D.z, v.texturePositionX, v.texturePositionY);
+            }
+            quads[face] = fillQuadData(new CCQuad(vertices));
+            quads[face].computeNormals();
+        }
+    }
+
+    public CCModelBox(CCModelBox source) {
+        posX1 = source.posX1; posY1 = source.posY1; posZ1 = source.posZ1;
+        posX2 = source.posX2; posY2 = source.posY2; posZ2 = source.posZ2;
+        boxName = source.boxName;
+        quads = source.getQuads();
+    }
+
+    public CCModel toModel() {
+        CCModel model = CCModel.quadModel(4 * quads.length);
+        int i = 0;
+        for (CCQuad quad : quads) for (Vertex5 v : quad.vertices) model.verts[i++] = v.copy();
+        return model.computeNormals();
+    }
 
     public CCModelBox(CCModelRenderer renderer, int textureX, int textureY, float xOffset, float yOffset, float zOffset, int width, int height, int depth, float scaleFactor) {
         this(renderer, textureX, textureY, xOffset, yOffset, zOffset, width, height, depth, scaleFactor, renderer.mirror);
@@ -64,11 +97,11 @@ public class CCModelBox {
         quads[4] = setTextureCoords(new CCQuad(verts[1], verts[0], verts[3], verts[2]), textureX + depth, textureY + depth, textureX + depth + width, textureY + depth + height, renderer.textureWidth, renderer.textureHeight);
         quads[5] = setTextureCoords(new CCQuad(verts[4], verts[5], verts[6], verts[7]), textureX + depth + width + depth, textureY + depth, textureX + depth + width + depth + width, textureY + depth + height, renderer.textureWidth, renderer.textureHeight);
         for (CCQuad quad : quads) {
-            quad.computeNormals();
             fillQuadData(quad);
             if (mirrored) {
                 flipQuad(quad);
             }
+            quad.computeNormals();
         }
     }
 
@@ -78,7 +111,7 @@ public class CCModelBox {
         quad.vertices[0].uv.set(texCoordU2 / textureWidth - f, texCoordV1 / textureHeight + f1);
         quad.vertices[1].uv.set(texCoordU1 / textureWidth + f, texCoordV1 / textureHeight + f1);
         quad.vertices[2].uv.set(texCoordU1 / textureWidth + f, texCoordV2 / textureHeight - f1);
-        quad.vertices[2].uv.set(texCoordU2 / textureWidth - f, texCoordV2 / textureHeight - f1);
+        quad.vertices[3].uv.set(texCoordU2 / textureWidth - f, texCoordV2 / textureHeight - f1);
         return quad;
     }
 

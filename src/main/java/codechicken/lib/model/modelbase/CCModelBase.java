@@ -18,7 +18,7 @@ import java.util.Random;
 
 /**
  * Created by covers1624 on 8/24/2016.
- * TODO, instead of just copying how vanillas works, create a wrapper that pulls data from existing ModelBases and allows some sort of Animation callback.
+ * A buffered model hierarchy. Use {@link VanillaModelAdapter} to snapshot a vanilla model and synchronize poses.
  */
 public abstract class CCModelBase {
 
@@ -29,6 +29,18 @@ public abstract class CCModelBase {
     private final Map<String, UV> modelTextureMap = Maps.newHashMap();
     public int textureWidth = 64;
     public int textureHeight = 32;
+
+    /** Detached geometry and pose snapshot, not a clone of a subclass's animation logic. */
+    public CCModelBase copy() {
+        CCModelBase result = new CCModelBase() {};
+        result.setModelAttributes(this);
+        result.textureWidth = textureWidth;
+        result.textureHeight = textureHeight;
+        modelTextureMap.forEach((name, uv) -> result.modelTextureMap.put(name, uv.copy()));
+        Map<CCModelRenderer, CCModelRenderer> copied = new java.util.IdentityHashMap<>();
+        for (CCModelRenderer part : boxList) part.copyTo(result, copied);
+        return result;
+    }
 
     public CCModelRenderer getRandomModelBox(Random rand) {
         return this.boxList.get(rand.nextInt(this.boxList.size()));

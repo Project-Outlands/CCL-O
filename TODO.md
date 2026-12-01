@@ -27,9 +27,9 @@ CodeChickenLib `1.12.x` / `3.3.7` TODO summary. The inventory covers 51 TODO mar
 
 ### Rendering / Performance
 
-- [ ] Cache UV ranges in `VertexDataUtils` instead of scanning every texture sprite for each lookup (`src/main/java/codechicken/lib/util/VertexDataUtils.java:92`).  
-  - [ ] Define cache invalidation behavior around texture stitching and resource reloads.  
-  - [ ] Keep the lookup safe for its documented threading constraints.  
+- [x] Index atlas sprite UV ranges into spatial buckets for `VertexDataUtils.getSpriteForUV`.
+  - [x] Invalidate at stitch start and publish a fresh atlas snapshot after stitching (`SpriteIndexTest`).
+  - [x] Synchronize snapshot publication and never traverse the mutable uploaded-sprite map on a cached lookup.
 - [ ] Cache shader resource reads in `ShaderHelper` where dynamic shader loading permits it (`src/main/java/codechicken/lib/render/shader/ShaderHelper.java:10`).  
   - [ ] Key cached content by resource identity and reload/version state.  
   - [ ] Avoid stale resources during development reloads.  

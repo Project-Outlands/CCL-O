@@ -85,23 +85,53 @@ public class VertexDataUtils {
         return -1;
     }
 
-    /**
-     * Attempts to get the TextureAtlasSprite for a given UV mapping.
-     * This is not threaded and will search EVERY sprite loaded in the texture map.
-     * This is meant to be a last resort, where possible always try to avoid using this or have this be fired.
-     * TODO Improve searching by caching value ranges somehow.
-     *
-     * @param textureMap The TextureMap to search.
-     * @param uv         The UV mapping to find.
-     * @return The TextureAtlasSprite found, returns missing icon if it hasn't been found.
-     */
+    private static final Map<TextureMap, SpriteIndex> spriteIndices = new WeakHashMap<>();
+    private static final SpriteIndex STITCHING = new SpriteIndex(Collections.emptyList());
+
+    public static synchronized void beginAtlasStitch(TextureMap atlas) {
+        spriteIndices.put(atlas, STITCHING);
+    }
+
+    public static synchronized void finishAtlasStitch(TextureMap atlas) {
+        spriteIndices.put(atlas, new SpriteIndex(atlas.mapUploadedSprites.values()));
+    }
+
+    /** Query a published snapshot; during a restitch or outside any sprite return the atlas's missing sprite. */
     public static TextureAtlasSprite getSpriteForUV(TextureMap textureMap, UV uv) {
-        for (TextureAtlasSprite sprite : textureMap.mapUploadedSprites.values()) {
-            if (MathHelper.between(sprite.getMinU(), uv.u, sprite.getMaxU()) && MathHelper.between(sprite.getMinV(), uv.v, sprite.getMaxV())) {
-                return sprite;
+        SpriteIndex index;
+        synchronized (VertexDataUtils.class) {
+            index = spriteIndices.computeIfAbsent(textureMap, atlas -> new SpriteIndex(atlas.mapUploadedSprites.values()));
+        }
+        return index.find(uv, textureMap.getMissingSprite());
+    }
+
+    private static final class SpriteIndex {
+        private record Range(TextureAtlasSprite sprite, float u0, float u1, float v0, float v1) {}
+        private final int width;
+        private final List<List<Range>> cells;
+
+        SpriteIndex(Collection<TextureAtlasSprite> sprites) {
+            width = Math.clamp((int) Math.ceil(Math.sqrt(sprites.size())), 1, 64);
+            cells = new ArrayList<>(width * width);
+            for (int i = 0; i < width * width; i++) cells.add(new ArrayList<>());
+            for (TextureAtlasSprite sprite : sprites) {
+                Range r = new Range(sprite, sprite.getMinU(), sprite.getMaxU(), sprite.getMinV(), sprite.getMaxV());
+                for (int y = cell(r.v0); y <= cell(r.v1); y++) {
+                    for (int x = cell(r.u0); x <= cell(r.u1); x++) cells.get(y * width + x).add(r);
+                }
             }
         }
-        return textureMap.getMissingSprite();
+
+        private int cell(double value) {
+            return Math.clamp((int) (value * width), 0, width - 1);
+        }
+
+        TextureAtlasSprite find(UV uv, TextureAtlasSprite missing) {
+            for (Range r : cells.get(cell(uv.v) * width + cell(uv.u))) {
+                if (MathHelper.between(r.u0, uv.u, r.u1) && MathHelper.between(r.v0, uv.v, r.v1)) return r.sprite;
+            }
+            return missing;
+        }
     }
 
     /**

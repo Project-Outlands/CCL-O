@@ -4,6 +4,7 @@ import codechicken.lib.colour.Colour;
 import codechicken.lib.colour.ColourARGB;
 import codechicken.lib.internal.CCLLog;
 import codechicken.lib.util.ResourceUtils;
+import codechicken.lib.util.VertexDataUtils;
 import com.google.common.base.Function;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
@@ -52,6 +53,7 @@ public class TextureUtils {
 
     @SubscribeEvent
     public void textureLoad(TextureStitchEvent.Pre event) {
+        VertexDataUtils.beginAtlasStitch(event.getMap());
         if (!event.getMap().getBasePath().equals("textures")) {
             CCLLog.log(Level.WARN, "Someone is calling the TextureStitchEvent.Pre for a texture map that is NOT vanillas.");
             CCLLog.log(Level.WARN, "This is a bug. There is no sense of different atlas's in vanilla so this event is NOT generic and is specific to the vanilla atlas.");
@@ -62,6 +64,11 @@ public class TextureUtils {
         for (IIconRegister reg : iconRegisters) {
             reg.registerIcons(event.getMap());
         }
+    }
+
+    @SubscribeEvent
+    public void textureStitched(TextureStitchEvent.Post event) {
+        VertexDataUtils.finishAtlasStitch(event.getMap());
     }
 
     /**

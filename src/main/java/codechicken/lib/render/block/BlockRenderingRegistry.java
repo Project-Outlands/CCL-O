@@ -7,7 +7,6 @@ import codechicken.lib.reflect.ReflectionManager;
 import codechicken.lib.render.buffer.BakingVertexBuffer;
 import codechicken.lib.texture.TextureUtils;
 import codechicken.lib.texture.IIconRegister;
-import codechicken.lib.util.TransformUtils;
 import com.google.common.collect.ImmutableList;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
@@ -15,8 +14,10 @@ import net.minecraft.client.renderer.BlockModelRenderer;
 import net.minecraft.client.renderer.BlockRendererDispatcher;
 import net.minecraft.client.renderer.BufferBuilder;
 import net.minecraft.client.renderer.Tessellator;
+import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.renderer.texture.TextureMap;
+import net.minecraft.client.renderer.vertex.VertexFormat;
 import net.minecraft.util.EnumBlockRenderType;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
@@ -25,6 +26,7 @@ import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -89,17 +91,28 @@ public class BlockRenderingRegistry {
         ICCBlockRenderer renderer = blockRendererList.get(state.getRenderType());
         if (renderer != null) {
             state = state.getActualState(world, pos);
-            //TODO This needs to be optimized, probably not the most efficient thing in the world..
             BufferBuilder parent = Tessellator.getInstance().getBuffer();
-            BakingVertexBuffer buffer = BakingVertexBuffer.create();
-            buffer.setTranslation(-pos.getX(), -pos.getY(), -pos.getZ());
-            buffer.begin(7, parent.getVertexFormat());
-            renderer.handleRenderBlockDamage(world, pos, state, sprite, buffer);
-            buffer.finishDrawing();
-            buffer.setTranslation(0, 0, 0);
+            List<BakedQuad> damage = bakeDamage(renderer, world, pos, state, sprite, parent.getVertexFormat());
+            if (damage.isEmpty()) return;
             BlockModelRenderer modelRenderer = Minecraft.getMinecraft().getBlockRendererDispatcher().getBlockModelRenderer();
-            modelRenderer.renderModel(world, new PerspectiveAwareBakedModel(buffer.bake(), TransformUtils.DEFAULT_BLOCK, new ModelProperties(true, true, null)), state, pos, parent, true);
+            modelRenderer.renderModel(world, new PerspectiveAwareBakedModel(damage, ModelProperties.PerspectiveProperties.DEFAULT_BLOCK), state, pos, parent, true);
         }
+    }
+
+    @SideOnly(Side.CLIENT)
+    static List<BakedQuad> bakeDamage(ICCBlockRenderer renderer, IBlockAccess world, BlockPos pos, IBlockState state,
+                                      TextureAtlasSprite sprite, VertexFormat format) {
+        BakingVertexBuffer buffer = BakingVertexBuffer.create();
+        buffer.begin(7, format);
+        buffer.setTranslation(-pos.getX(), -pos.getY(), -pos.getZ());
+        buffer.setDamageSprite(sprite, false);
+        try {
+            renderer.handleRenderBlockDamage(world, pos, state, sprite, buffer);
+        } finally {
+            buffer.setTranslation(0, 0, 0);
+            if (buffer.isDrawing) buffer.finishDrawing();
+        }
+        return buffer.getVertexCount() == 0 ? List.of() : buffer.bake();
     }
 
     @SideOnly (Side.CLIENT)

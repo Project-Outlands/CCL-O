@@ -21,9 +21,9 @@ CodeChickenLib `1.12.x` / `3.3.7` TODO summary. The inventory covers 51 TODO mar
 - [x] Pipe Forge `BakedQuad` and CCL `CCQuad` into active batches through `CCRenderState.pipe`. `QuadPipeTest` covers format conversion and baking metadata.
 - [x] Provide fixed-light full-block and cuboid rendering. `UnlitBlockTest` checks output lightmap values, face masks and restoration of the caller's lighting pipeline.
 - [x] `BakingVertexBuffer` accepts independent triangles and quads. `BakingVertexBufferTest` verifies packed attributes, per-primitive sprites, and rejection of incomplete batches.
-- [ ] Add automatic block-breaking texture support for `ICCBlockRenderer` (`src/main/java/codechicken/lib/render/block/ICCBlockRenderer.java:14`).  
-  - [ ] Define how custom renderers receive and apply damage-stage textures.  
-  - [ ] Optimize the temporary baking and re-rendering path in `BlockRenderingRegistry.renderBlockDamage()` (`BlockRenderingRegistry.java:91`).  
+- [x] The default `ICCBlockRenderer` damage callback reuses normal geometry and remaps its sprite-local UVs onto the crack stage.
+  - [x] Existing overrides still receive the original damage sprite and provide their own crack UVs.
+  - [x] Remap UVs in the packed quad during baking, skip empty batches, and restore the temporary buffer on failure.
 
 ### Rendering / Performance
 
@@ -38,7 +38,7 @@ CodeChickenLib `1.12.x` / `3.3.7` TODO summary. The inventory covers 51 TODO mar
   - [ ] Detect changes made through both raw OpenGL and `GlStateManager`.  
   - [ ] Cover the remaining relevant GL state categories.  
 - [x] Report shader compile/link failures with the operation, GL object ID, shader descriptors and driver log in a Minecraft crash-report category.
-- [ ] Verify and optimize the custom block-damage rendering path before adding caching or reuse (`src/main/java/codechicken/lib/render/block/BlockRenderingRegistry.java:91`).  
+- [x] `BlockDamageTest` verifies local positions, automatic/manual UVs and recovery after failure. Manual damage skips source-sprite lookup; dynamic geometry is not cached and vanilla still applies lighting.
 
 ### Model / Format Features
 

@@ -33,6 +33,8 @@ public class BakingVertexBuffer extends BufferBuilder {
     private HashMap<Integer, QuadMetadata> quadMetadata;
     private boolean useSprites = true;
     private boolean useDiffuseLighting = true;
+    private TextureAtlasSprite damageSprite;
+    private boolean remapDamageUV;
 
     private static ThreadLocal<BakingVertexBuffer> threadBuffers = new ThreadLocal<BakingVertexBuffer>() {
         @Override
@@ -63,6 +65,8 @@ public class BakingVertexBuffer extends BufferBuilder {
         quadMetadata = new HashMap<>();
         useSprites = true;
         useDiffuseLighting = true;
+        damageSprite = null;
+        remapDamageUV = false;
         super.reset();
     }
 
@@ -82,6 +86,12 @@ public class BakingVertexBuffer extends BufferBuilder {
 
     public void setQuadMetadata(int tint, EnumFacing face, boolean diffuse) {
         quadMetadata.put(getVertexCount() / verticesPerPrimitive(), new QuadMetadata(tint, face, diffuse));
+    }
+
+    /** Select the damage stage for this batch. Legacy callbacks already emit crack UVs; ordinary geometry needs remapping. */
+    public void setDamageSprite(TextureAtlasSprite sprite, boolean remapUV) {
+        damageSprite = sprite;
+        remapDamageUV = remapUV;
     }
 
     /**
@@ -162,7 +172,9 @@ public class BakingVertexBuffer extends BufferBuilder {
                 normal.set(VectorUtils.calculateNormal(Vector3.fromArray(posData[0]), Vector3.fromArray(posData[1]), Vector3.fromArray(posData[3])));
             }
             TextureAtlasSprite sprite;
-            if (useSprites) {
+            if (damageSprite != null && !remapDamageUV) {
+                sprite = damageSprite;
+            } else if (useSprites || remapDamageUV) {
                 //Attempt to get sprite for vertex.
                 if (spriteMap.get(i) != null) {
                     //Use provided sprite for vertex.
@@ -173,6 +185,17 @@ public class BakingVertexBuffer extends BufferBuilder {
                     LightUtil.unpack(quadData, uvData, format, 0, VertexDataUtils.getUVElement(format));
                     UV uv = new UV(uvData[0], uvData[1]);
                     sprite = VertexDataUtils.getSpriteForUV(TextureUtils.getTextureMap(), uv);
+                }
+                if (remapDamageUV) {
+                    int element = VertexDataUtils.getUVElement(format);
+                    float[] uv = new float[4];
+                    for (int v = 0; v < 4; v++) {
+                        LightUtil.unpack(quadData, uv, format, v, element);
+                        uv[0] = damageSprite.getInterpolatedU(sprite.getUnInterpolatedU(uv[0]));
+                        uv[1] = damageSprite.getInterpolatedV(sprite.getUnInterpolatedV(uv[1]));
+                        LightUtil.pack(uv, quadData, format, v, element);
+                    }
+                    sprite = damageSprite;
                 }
             } else {
                 sprite = TextureUtils.getMissingSprite();

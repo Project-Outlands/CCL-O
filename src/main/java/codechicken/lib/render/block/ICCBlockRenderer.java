@@ -1,5 +1,7 @@
 package codechicken.lib.render.block;
 
+import codechicken.lib.render.buffer.BakingVertexBuffer;
+
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.renderer.BufferBuilder;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
@@ -11,12 +13,12 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 
 /**
  * Created by covers1624 on 8/09/2016.
- * TODO, Some sort of automatic block breaking texture stuff.
  */
 public interface ICCBlockRenderer {
 
     /**
-     * Exactly the same as {@link #renderBlock} Except you MUST use the provided sprite.
+     * By default the registry bakes the normal geometry and maps its atlas UVs onto the crack sprite.
+     * An override can emit different geometry, in which case it must provide UVs for the supplied sprite.
      *
      * @param world  World.
      * @param pos    Position.
@@ -25,7 +27,13 @@ public interface ICCBlockRenderer {
      * @param buffer The buffer.
      */
     @SideOnly (Side.CLIENT)
-    void handleRenderBlockDamage(IBlockAccess world, BlockPos pos, IBlockState state, TextureAtlasSprite sprite, BufferBuilder buffer);
+    default void handleRenderBlockDamage(IBlockAccess world, BlockPos pos, IBlockState state, TextureAtlasSprite sprite, BufferBuilder buffer) {
+        if (!(buffer instanceof BakingVertexBuffer baker)) {
+            throw new IllegalArgumentException("Automatic damage rendering requires the registry's baking buffer");
+        }
+        baker.setDamageSprite(sprite, true);
+        renderBlock(world, pos, state, buffer);
+    }
 
     /**
      * Called to render your block in world.

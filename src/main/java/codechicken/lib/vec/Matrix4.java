@@ -5,8 +5,10 @@ import net.minecraft.client.renderer.GlStateManager;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
+import javax.vecmath.Matrix3d;
 import javax.vecmath.Matrix4d;
 import javax.vecmath.Matrix4f;
+import javax.vecmath.SingularMatrixException;
 import java.math.BigDecimal;
 import java.math.MathContext;
 import java.math.RoundingMode;
@@ -564,8 +566,21 @@ public class Matrix4 extends Transformation implements Copyable<Matrix4> {
     }
 
     @Override
-    public Transformation inverse() {//TODO this should be done, even if it is a waste..
-        throw new IrreversibleTransformationException(this);//Don't waste your cpu with matrix inverses
+    public Transformation inverse() {
+        try {
+            if (m30 == 0 && m31 == 0 && m32 == 0 && m33 == 1) {
+                // [A t; 0 1]^-1 = [A^-1 -A^-1*t; 0 1].
+                Matrix3d a = new Matrix3d(m00, m01, m02, m10, m11, m12, m20, m21, m22);
+                a.invert();
+                return new Matrix4(a.m00, a.m01, a.m02, 0, a.m10, a.m11, a.m12, 0,
+                        a.m20, a.m21, a.m22, 0, 0, 0, 0, 1).translate(-m03, -m13, -m23);
+            }
+            Matrix4d inverse = toMatrix4d();
+            inverse.invert();
+            return new Matrix4(inverse);
+        } catch (SingularMatrixException e) {
+            throw new IrreversibleTransformationException(this);
+        }
     }
 
     @Override

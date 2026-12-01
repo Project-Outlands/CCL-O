@@ -2,55 +2,47 @@ plugins {
     id 'java'
     id 'java-library'
     id 'maven-publish'
-    id 'org.jetbrains.changelog' version '2.2.1'
-    id 'xyz.wagyourtail.unimined' version '1.4.43-kappa'
+    id 'com.gradleup.shadow' version '9.6.1'
+    id 'org.jetbrains.gradle.plugin.idea-ext' version '1.4.1'
+    id 'top.outlands.unimined' version '1.4.47'
     id 'net.kyori.blossom' version '2.2.0'
 }
 
-apply from: 'gradle/scripts/helpers.gradle'
+import org.jetbrains.gradle.ext.Gradle
 
-// Early Assertions
-assertProperty 'mod_version'
-assertProperty 'root_package'
-assertProperty 'mod_id'
-assertProperty 'mod_name'
+// The property has always been allowed to name more than one file, and both the jar section and the processResources
+// placement have to agree on the list, so it is split once, here.
+def accessTransformerLocations = access_transformer_locations.trim().split('\\s+').findAll { !it.isBlank() }
 
-assertSubProperties 'use_access_transformer', 'access_transformer_locations'
-assertSubProperties 'is_coremod', 'coremod_includes_mod', 'coremod_plugin_class_name'
-assertSubProperties 'use_asset_mover', 'asset_mover_version'
-
-setDefaultProperty 'generate_sources_jar', true, false
-setDefaultProperty 'generate_javadocs_jar', true, false
-setDefaultProperty 'minecraft_username', true, 'Developer'
-setDefaultProperty 'extra_jvm_args', false, ''
-
-version = propertyString('mod_version')
-group = propertyString('root_package')
+version = mod_version
+group = root_package
 
 base {
-    archivesName.set(propertyString('mod_id'))
+    archivesName = mod_id
 }
-
 
 java {
     toolchain {
-        languageVersion.set(JavaLanguageVersion.of(25))
+        languageVersion = JavaLanguageVersion.of(25)
     }
-    if (propertyBool('generate_sources_jar')) {
+    if (generate_sources_jar.toBoolean()) {
         withSourcesJar()
     }
-    if (propertyBool('generate_javadocs_jar')) {
+    if (generate_javadocs_jar.toBoolean()) {
         withJavadocJar()
     }
 }
 
 configurations {
-    embed
-    contain
-    implementation.extendsFrom(embed)
-    implementation.extendsFrom(contain)
+    modCompileOnly
+    compileOnly.extendsFrom(modCompileOnly)
+    modRuntimeOnly
+    runtimeOnly.extendsFrom(modRuntimeOnly)
 }
 
+def remapTaskName = enable_shadow.toBoolean() ? "remapShadowJar" : "remapJar"
+
+//noinspection GroovyAssignabilityCheck
 unimined.minecraft {
     version "1.12.2"
 
@@ -58,41 +50,63 @@ unimined.minecraft {
         mcp("stable", "39-1.12")
     }
 
-    cleanroom {
-        if (propertyBool('use_access_transformer')) {
-            accessTransformer "${rootProject.projectDir}/src/main/resources/" +  propertyString('access_transformer_locations') as String
+    outlands {
+        if (use_access_transformer.toBoolean()) {
+            // A development run applies one access transformer - Unimined rewrites Minecraft against it - while the jar
+            // can carry several. A second location therefore widens classes only in the built mod.
+            accessTransformer "src/main/resources/${accessTransformerLocations[0]}"
         }
-        loader "0.6.5-alpha"
-        runs.auth.username = minecraft_username
-        runs.all {
-            if (hasProperty("extra_jvm_args")) {
-                jvmArgs(propertyString('extra_jvm_args') as String)
+        // The jar-level facts live in the mcmod.info `jar` section, not in the manifest. Every value here comes from a
+        // build property, which is why it belongs to the build: keeping it in a metadata file would mean two places to
+        // keep in step.
+        jarMetadata {
+            license mod_license
+            if (is_coremod.toBoolean()) {
+                coreMod coremod_plugin_class_name
+                alsoMod coremod_includes_mod.toBoolean()
             }
-            if (propertyBool('enable_foundation_debug')) {
-                var map = getSystemProperties()
-                map.put("foundation.dump", "true")
-                map.put("foundation.verbose", "true")
+            if (use_access_transformer.toBoolean()) {
+                at(*accessTransformerLocations)
+            }
+        }
+        loader "2026.11.28-4"
+        runs.all {
+            args += ['--username', minecraft_username]
+            def extraArgs = extra_jvm_args
+            if (extraArgs != null && !extraArgs.trim().isEmpty()) {
+                jvmArgs += extraArgs.trim().split('\\s+').toList()
+            }
+            if (enable_foundation_debug.toBoolean()) {
+                systemProperty("foundation.dump", "true")
+                systemProperty("foundation.verbose", "true")
+            }
+            if (is_coremod.toBoolean()) {
+                systemProperty("fml.coreMods.load", coremod_plugin_class_name)
             }
             return
         }
     }
 
+    defaultRemapJar = false
+    
+    String jarTaskName = enable_shadow.toBoolean() ? "shadowJar" : "jar"
+    
+    remap(tasks.named(jarTaskName).get())
 
-}
-
-repositories {
-    maven {
-        name 'CleanroomMC Maven'
-        url 'https://maven.cleanroommc.com'
+    mods {
+        remap(configurations.modCompileOnly)
+        remap(configurations.modRuntimeOnly)
     }
 }
 
 dependencies {
-    if (propertyBool('use_asset_mover')) {
-        implementation "com.cleanroommc:assetmover:${propertyString('asset_mover_version')}"
+    if (use_asset_mover.toBoolean()) {
+        implementation "com.cleanroommc:assetmover:${asset_mover_version}"
     }
-    if (propertyBool('enable_junit_testing')) {
-        testImplementation 'org.junit.jupiter:junit-jupiter:5.7.1'
+    if (enable_junit_testing.toBoolean()) {
+        testImplementation 'org.junit.jupiter:junit-jupiter:6.0.3'
+        testImplementation 'junit:junit:4.13.2'
+        testRuntimeOnly 'org.junit.vintage:junit-vintage-engine:6.0.3'
         testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
     }
 }
@@ -100,63 +114,96 @@ dependencies {
 apply from: 'gradle/scripts/dependencies.gradle'
 
 processResources {
-    rename '(.+_at.cfg)', 'META-INF/$1'
+    // The loader opens an access transformer as `META-INF/<declared path>`, so the declared location decides where the
+    // file lands: a name pattern (`_at.cfg`) would stop matching the moment someone sets a custom location, and the jar
+    // would then declare an entry it does not contain.
+    if (use_access_transformer.toBoolean()) {
+        accessTransformerLocations.each { location ->
+            filesMatching(location) { it.path = "META-INF/${it.path}" }
+        }
+    }
 }
 
 sourceSets {
     main {
         blossom {
             javaSources {
-                property('mod_version', propertyString('mod_version'))
+                property('mod_id', mod_id)
+                property('mod_name', mod_name)
+                property('mod_version', mod_version)
+                property('package', "${root_package}.${mod_id}")
             }
             resources {
-                property('mod_version', propertyString('mod_version'))
+                property('mod_id', mod_id)
+                property('mod_name', mod_name)
+                property('mod_version', mod_version)
+                property('mod_description', mod_description)
+                property('mod_authors', mod_authors.toString().split(',').findAll { !it.isBlank() }.collect { "\"${it.strip()}\"" }.join(', '))
+                property('mod_credits', mod_credits)
+                property('mod_url', mod_url)
+                property('mod_update_json', mod_update_json)
+                property('mod_logo_path', mod_logo_path)
+                property('mod_issue_tracker', mod_issue_tracker)
             }
         }
     }
+}
+
+idea {
+    module {
+        inheritOutputDirs = true
+    }
+    project {
+        settings {
+            runConfigurations {
+                '1. Build'(Gradle) {
+                    taskNames = ["build"]
+                }
+                '2. Run Client'(Gradle) {
+                    taskNames = ["runClient"]
+                }
+                '3. Run Server'(Gradle) {
+                    taskNames = ["runServer"]
+                }
+            }
+            compiler.javac {
+                afterEvaluate {
+                    javacAdditionalOptions = '-encoding utf8'
+                    moduleJavacAdditionalOptions = [
+                            (project.name + '.main'): tasks.compileJava.options.compilerArgs.collect { "\"${it}\"" }.join(' ')
+                    ]
+                }
+            }
+            taskTriggers {
+                beforeSync tasks.named("genSources")
+            }
+        }
+    }
+}
+
+if (!enable_shadow.toBoolean()) {
+    shadowJar.enabled = false
+}
+
+compileJava {
+    sourceCompatibility = targetCompatibility = JavaVersion.VERSION_25
 }
 
 jar {
+    archiveClassifier = 'dev'
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
-    if (configurations.contain.size() > 0) {
-        into('/') {
-            from configurations.contain
-        }
-    }
-    doFirst{
-        manifest {
-            def attribute_map = [:]
-            attribute_map['ModType'] = 'CRL'
-            attribute_map['Lwjgl3-Aware'] = true
-            if (configurations.contain.size() > 0) {
-                attribute_map['ContainedDeps'] = configurations.contain.collect { it.name }.join(' ')
-                attribute_map['NonModDeps'] = true
-            }
-            if (propertyBool('is_coremod')) {
-                attribute_map['FMLCorePlugin'] = propertyString('coremod_plugin_class_name')
-                if (propertyBool('coremod_includes_mod')) {
-                    attribute_map['FMLCorePluginContainsFMLMod'] = true
-                }
-            }
-            if (propertyBool('use_access_transformer')) {
-                attribute_map['FMLAT'] = propertyString('access_transformer_locations')
-            }
-            attributes(attribute_map)
-        }
-    }
+    finalizedBy(tasks.named(remapTaskName).get())
 }
 
-tasks.remapJar {
+shadowJar {
+    //noinspection GroovyAssignabilityCheck,GroovyAccessibility
+    configurations = [project.configurations.shadow]
+    archiveClassifier = "shadow"
+}
+
+tasks.named(remapTaskName) {
     archiveClassifier = 'universal'
-    doFirst {
-        logging.captureStandardOutput LogLevel.INFO
-    }
-    doLast {
-        logging.captureStandardOutput LogLevel.QUIET
-    }
 }
-
-
 
 compileTestJava {
     sourceCompatibility = targetCompatibility = JavaVersion.VERSION_25
@@ -167,7 +214,7 @@ test {
     javaLauncher.set(javaToolchains.launcherFor {
         languageVersion = JavaLanguageVersion.of(25)
     })
-    if (propertyBool('show_testing_output')) {
+    if (show_testing_output.toBoolean()) {
         testLogging {
             showStandardStreams = true
         }
@@ -176,12 +223,6 @@ test {
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
-}
-
-tasks.named('sourcesJar') {
-    dependsOn(tasks.named('generateJavaTemplates'))
-    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
-    from(layout.buildDirectory.dir('generated/sources/blossom/main/java'))
 }
 
 apply from: 'gradle/scripts/publishing.gradle'

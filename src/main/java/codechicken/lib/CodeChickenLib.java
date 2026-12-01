@@ -22,14 +22,14 @@ import java.io.File;
 /**
  * Created by covers1624 on 12/10/2016.
  */
-@Mod (modid = CodeChickenLib.MOD_ID, name = CodeChickenLib.MOD_NAME, version = Reference.VERSION, dependencies = "required-after:forge@[14.23.5.2864,);required-after:cleanroom@[0.6.6-alpha,)", acceptedMinecraftVersions = CodeChickenLib.MC_VERSION_DEP)
+@Mod (modid = CodeChickenLib.MOD_ID, name = CodeChickenLib.MOD_NAME, version = Reference.VERSION, dependencies = "required-after:forge@[14.23.5.2864,);required-after:outlands", acceptedMinecraftVersions = CodeChickenLib.MC_VERSION_DEP)
 public class CodeChickenLib {
 
     public static final String MOD_ID = "codechickenlib";
     public static final String MOD_NAME = "CodeChicken Lib";
     public static final String MOD_VERSION = Reference.VERSION;
     public static final String MOD_VERSION_DEP = "required-after:codechickenlib@[" + MOD_VERSION + ",);";
-    public static final String MC_VERSION = "1.12";
+    public static final String MC_VERSION = "1.12.2";
     public static final String MC_VERSION_DEP = "[" + MC_VERSION + "]";
     static final String UPDATE_URL = "http://chickenbones.net/Files/notification/version.php?query=forge&version=" + MC_VERSION + "&file=CodeChickenLib";
 

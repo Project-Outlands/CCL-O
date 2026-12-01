@@ -13,8 +13,8 @@ import java.util.List;
 
 /**
  * Created by covers1624 on 7/25/2016.
- * A baked model to make minecraft shut the fuck up with baked model errors.
- * TODO, Json support.
+ * Geometry-free placeholder for programmatic registrations. Resource packs can already use a vanilla
+ * model with an empty elements array and their own display transforms; no separate JSON loader is needed.
  */
 public class DummyBakedModel implements IBakedModel {
 

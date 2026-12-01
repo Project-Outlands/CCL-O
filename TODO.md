@@ -45,7 +45,7 @@ CodeChickenLib `1.12.x` / `3.3.7` TODO summary. The inventory covers 51 TODO mar
 - [x] `OBJParser.parseMaterials` returns ordered geometry parts and their MTL materials without changing the old group-only API.
   - [x] Resolve `mtllib`, `newmtl`, `usemtl`, RGB `Kd`, `d`/`Tr` opacity and relative or namespaced `map_Kd` textures.
   - [x] Ignore unrelated MTL properties. Reject unknown used materials and unsupported diffuse texture options (`ObjMaterialsTest`).
-- [ ] Add JSON support to `DummyBakedModel` if callers still need configurable fallback models (`src/main/java/codechicken/lib/model/DummyBakedModel.java:17`).  
+- [x] No in-tree caller needs a configurable `DummyBakedModel`. Keep the public programmatic placeholder; packs can use vanilla empty `elements` and `display` without a dedicated loader.
 - [x] Bake only the requested oriented face in `SimpleBlockRenderer`; general and culled buckets do not overlap. `SimpleBlockFacesTest` checks all 24 orientations.
 - [ ] Complete the `CCModelBox` model conversion/API (`src/main/java/codechicken/lib/model/modelbase/CCModelBox.java:10`).  
 - [ ] Consider adding more Platonic solids to `CCModelLibrary` (`src/main/java/codechicken/lib/render/CCModelLibrary.java:9`).  
@@ -56,8 +56,8 @@ CodeChickenLib `1.12.x` / `3.3.7` TODO summary. The inventory covers 51 TODO mar
 - [x] Validate the return type of `ReflectionManager.newInstance_Unsafe()`.
   - [x] Check assignability before initializing the implementation or invoking its constructor.
   - [x] Include mapped class, constructor descriptor and requested type in the error (`ConstructorMappingTest`).
-- [ ] Review and simplify the defensive null checks in `FluidUtils` (`src/main/java/codechicken/lib/fluid/FluidUtils.java:16`).  
-  - [ ] Confirm Forge capability and legacy fluid contracts before removing checks.  
+- [x] Query a fluid capability once; enum and integer face overloads now use the same fallback for absent tiles/handlers.
+  - [x] Outlands `ICapabilityProvider.getCapability` is nullable and requires no preceding `hasCapability`. `FluidStack` rejects null/unregistered fluids; its NBT loader may still return null.
 - [x] Rework `TextureUtils` icon registration API.
   - [x] Add a top-level texture `IIconRegister`; keep the nested interface as a subtype for existing binaries.
   - [x] Declare the internal callback collection as `List` without exposing mutable storage to callers.
@@ -78,15 +78,11 @@ CodeChickenLib `1.12.x` / `3.3.7` TODO summary. The inventory covers 51 TODO mar
 
 ### Compatibility / Cleanup
 
-- [ ] Decide whether the `1.13` compatibility TODOs are still relevant to the maintained `1.12.x` branch (`src/main/java/codechicken/lib/render/item/CCRenderItem.java:100`, `src/main/java/codechicken/lib/model/bakedmodels/ModelProperties.java:64`).  
-  - [ ] Remove stale migration comments if the behavior is intentionally 1.12-only.  
-  - [ ] Otherwise move the compatibility work to the appropriate version branch or issue.  
+- [x] Resolve the old 1.13 notes against the pinned 1.12.2 loader: use the public Forge mesher lookup and retain lazy particle fallback for pre-stitch model construction. No cross-version migration remains.
 - [x] Renderers own sprite declarations; keep automatic callback subscription at render-type registration for compatibility.
 - [ ] Review the tooltip clipping workaround in `GuiDraw` and implement correct top-bound clipping (`src/main/java/codechicken/lib/gui/GuiDraw.java:160`).  
 - [x] Atlas callbacks register sprites only. Block, model and render-type registration remain explicit.
 
 ### Deferred / Archive
 
-- [ ] Decide whether the archived QB importer is still needed (`archive/codechicken/lib/render/QBImporter.java:20`).  
-  - [ ] Remove it from the archive if no supported code uses it.  
-  - [ ] Otherwise document its supported format and maintenance status.  
+- [x] Only the unbuilt historical QBConverter referenced the QB importer. Removed the importer and documented where to recover the historical tool in `archive/README.md`.

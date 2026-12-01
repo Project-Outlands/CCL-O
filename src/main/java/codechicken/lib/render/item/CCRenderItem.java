@@ -7,7 +7,6 @@ import codechicken.lib.reflect.ObfMapping;
 import codechicken.lib.reflect.ReflectionManager;
 import codechicken.lib.render.state.GlStateTracker;
 import codechicken.lib.util.LambdaUtils;
-import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.*;
 import net.minecraft.client.renderer.block.model.IBakedModel;
@@ -28,14 +27,12 @@ import net.minecraft.util.text.TextComponentString;
 import net.minecraft.world.World;
 import net.minecraftforge.client.ForgeHooksClient;
 import net.minecraftforge.client.ItemModelMesherForge;
-import net.minecraftforge.registries.IRegistryDelegate;
 import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.apache.logging.log4j.Level;
 import org.lwjgl.opengl.GL11;
 
 import javax.annotation.Nullable;
 import javax.vecmath.Matrix4f;
-import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 import static codechicken.lib.util.LambdaUtils.*;
@@ -55,11 +52,6 @@ public class CCRenderItem extends RenderItem {
 
     //State fields.
     private TransformType lastKnownTransformType;
-
-    //Model lookup cache.
-    private static Map<IRegistryDelegate<Item>, Int2ObjectMap<ModelResourceLocation>> immf_locationsCache;
-    private static Map<IRegistryDelegate<Item>, Int2ObjectMap<IBakedModel>> immf_modelsCache;
-    private static Map<Item, ItemMeshDefinition> imm_shapersCache;
 
     public static long lastTime = 0L;
 
@@ -97,48 +89,10 @@ public class CCRenderItem extends RenderItem {
         instance.lastKnownTransformType = transformType;
     }
 
-    //TODO 1.13
-    //Until https://github.com/MinecraftForge/MinecraftForge/pull/5017 is merged.
     public static ModelResourceLocation getModelForStack(ItemStack stack) {
-        pullCache();
-        Item item = stack.getItem();
-        if (stack.isEmpty() || item == null) {
-            return ModelBakery.MODEL_MISSING;
-        }
-        ModelResourceLocation loc = null;
-        if (immf_modelsCache.containsKey(item.delegate)) {
-            loc = immf_locationsCache.get(item.delegate).get(stack.getMaxDamage() > 0 ? 0 : stack.getMetadata());
-        } else {
-            ItemMeshDefinition mesher = imm_shapersCache.get(item);
-            if (mesher != null) {
-                loc = mesher.getModelLocation(stack);
-            }
-        }
-        if (loc == null) {
-            loc = ModelBakery.MODEL_MISSING;
-        }
-        return loc;
-    }
-
-    @SuppressWarnings ("unchecked")
-    private static void pullCache() {
-        try {
-            if (immf_locationsCache == null || immf_modelsCache == null || imm_shapersCache == null) {
-                RenderItem renderItem = getOverridenRenderItem();
-                ItemModelMesher mesher = renderItem.getItemModelMesher();
-                String cls = ItemModelMesherForge.class.getName().replace(".", "/");
-                String cls2 = ItemModelMesher.class.getName().replace(".", "/");
-                ObfMapping locationsMapping = new ObfMapping(cls, "locations", "Ljava/util/Map;");
-                ObfMapping modelsMapping = new ObfMapping(cls, "locations", "Ljava/util/Map;");
-                ObfMapping shapersField = new ObfMapping(cls2, "field_178092_c", "Ljava/util/Map;");
-                immf_locationsCache = ReflectionManager.getField(locationsMapping, mesher, Map.class);
-                immf_modelsCache = ReflectionManager.getField(modelsMapping, mesher, Map.class);
-                imm_shapersCache = ReflectionManager.getField(shapersField, mesher, Map.class);
-            }
-        } catch (Exception e) {
-            CCLLog.log(Level.ERROR, e, "Unable to pull cache.");
-            throw new RuntimeException("Unable to update cache, see log.");
-        }
+        if (stack.isEmpty()) return ModelBakery.MODEL_MISSING;
+        return getOverridenRenderItem().getItemModelMesher() instanceof ItemModelMesherForge forge
+                ? forge.getLocation(stack) : ModelBakery.MODEL_MISSING;
     }
 
     @SuppressWarnings ("Convert2MethodRef")//Suppress these, the lambdas need to be synthetic functions instead of a method reference.

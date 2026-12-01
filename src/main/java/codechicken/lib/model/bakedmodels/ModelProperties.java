@@ -61,11 +61,8 @@ public class ModelProperties implements Copyable<ModelProperties> {
     }
 
     public TextureAtlasSprite getParticleTexture() {
-        //TODO, 1.13, Force ModelProperties to be constructed after texture stitching.
-        if(particle == null) {
-            particle = TextureUtils.getMissingSprite();
-        }
-        return particle;
+        // 1.12 permits model properties to be constructed before the atlas is stitched.
+        return particle != null ? particle : TextureUtils.getMissingSprite();
     }
 
     @Override

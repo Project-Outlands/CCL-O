@@ -13,7 +13,7 @@ import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.fluids.capability.templates.EmptyFluidHandler;
 
-//TODO, this is messy, why all the null checks there is never null fluids.
+/** A missing stack or capability is valid in 1.12; a constructed FluidStack has a registered fluid. */
 public class FluidUtils {
 
     @CapabilityInject (IFluidHandler.class)
@@ -35,14 +35,12 @@ public class FluidUtils {
     }
 
     public static NBTTagCompound write(FluidStack fluid, NBTTagCompound tag) {
-        return fluid == null || fluid.getFluid() == null ? tag : fluid.writeToNBT(tag);
+        return fluid == null ? tag : fluid.writeToNBT(tag);
     }
 
     public static int getLuminosity(FluidStack stack, double density) {
+        if (stack == null) return 0;
         Fluid fluid = stack.getFluid();
-        if (fluid == null) {
-            return 0;
-        }
         int light = fluid.getLuminosity(stack);
         if (fluid.isGaseous()) {
             light = (int) (light * density);
@@ -92,7 +90,7 @@ public class FluidUtils {
      * @return The Fluid handler capability.
      */
     public static IFluidHandler getFluidHandler_Raw(TileEntity tile, EnumFacing face) {
-        return tile.getCapability(FLUID_HANDLER, face);
+        return tile == null ? null : tile.getCapability(FLUID_HANDLER, face);
     }
 
     public static IFluidHandler getFluidHandler_Raw(TileEntity tile, int face) {
@@ -122,12 +120,12 @@ public class FluidUtils {
      * @return The Fluid handler or default.
      */
     public static IFluidHandler getFluidHandlerOr(TileEntity tile, EnumFacing face, IFluidHandler _default) {
-        IFluidHandler handler = hasFluidHandler(tile, face) ? getFluidHandler_Raw(tile, face) : null;
+        IFluidHandler handler = getFluidHandler_Raw(tile, face);
         return handler != null ? handler : _default;
     }
 
     public static IFluidHandler getFluidHandlerOr(TileEntity tile, int face, IFluidHandler _default) {
-        return hasFluidHandler(tile, face) ? getFluidHandler_Raw(tile, face) : _default;
+        return getFluidHandlerOr(tile, EnumFacing.VALUES[face], _default);
     }
 
     public static IFluidHandler getFluidHandlerOr(IBlockAccess world, BlockPos pos, EnumFacing face, IFluidHandler _default) {

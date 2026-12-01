@@ -129,7 +129,15 @@ public class ObfMapping {
                 }
             }
 
-            if (csvDirPath != null && mcpSrgPath == null) {
+            // Unimined supplies a complete SRG-to-MCP TSRG; it needs no CSV download.
+            if (mcpSrgPath != null && mcpSrgPath.endsWith(".tsrg")) {
+                File tsrg = new File(mcpSrgPath);
+                if (tsrg.isFile()) {
+                    return new File[] { notchSrg, tsrg };
+                }
+            }
+
+            if (csvDirPath != null) {
                 csvDir = new File(csvDirPath);
             } else {
                 mappings.mkdir();

@@ -1,14 +1,14 @@
 package codechicken.lib.reflect;
 
-import net.minecraftforge.common.util.EnumHelper;
+import net.lenni0451.reflect.Fields;
 import org.objectweb.asm.Type;
-import zone.rong.imaginebreaker.Index;
 
 import java.lang.reflect.*;
+import java.util.Objects;
 
 public class ReflectionManager {
 
-    private static Field modifiersField;
+    private static final Field MODIFIERS = Fields.getDeclaredField(Field.class, "modifiers");
 
     /**
      * Checks if a Method or Field contains the static bit.
@@ -98,8 +98,6 @@ public class ReflectionManager {
     public static void setField(ObfMapping mapping, Object instance, Object value) {
         try {
             Field field = getField(mapping);
-            field.setAccessible(true);
-            removeFinal(field);
             field.set(instance, value);
         } catch (Exception e) {
             throw new RuntimeException(e);
@@ -235,11 +233,13 @@ public class ReflectionManager {
      * @param <R>      The return type.
      * @return The fields value.
      */
-    @SuppressWarnings ("unchecked")
     public static <R> R getField(ObfMapping mapping, Object instance, Class<R> clazz) {
         try {
             Field field = getField(mapping);
-            return (R) Index.get().get(instance, field);
+            if (!isStatic(field)) {
+                field.getDeclaringClass().cast(Objects.requireNonNull(instance));
+            }
+            return Fields.get(instance, field);
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
@@ -290,11 +290,7 @@ public class ReflectionManager {
             return;
         }
 
-        try {
-            Index.get().enableFinalFieldMutation();
-            field.setAccessible(true);
-        } catch (Exception e) {
-            throw new RuntimeException(e);
-        }
+        field.setAccessible(true);
+        Fields.setInt(field, MODIFIERS, field.getModifiers() & ~Modifier.FINAL);
     }
 }

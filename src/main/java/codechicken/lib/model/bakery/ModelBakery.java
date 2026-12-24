@@ -41,8 +41,9 @@ import org.apache.logging.log4j.Level;
 
 import java.time.Duration;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.HashMap;
-import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
@@ -177,12 +178,12 @@ public class ModelBakery {
             if (block instanceof IBakeryProvider) {
                 IBakery bakery = ((IBakeryProvider) block).getBakery();
 
-                Map<EnumFacing, List<BakedQuad>> faceQuads = new HashMap<>();
-                List<BakedQuad> generalQuads = new LinkedList<>(((IItemBakery) bakery).bakeItemQuads(null, stack));
+                Map<EnumFacing, List<BakedQuad>> faceQuads = new EnumMap<>(EnumFacing.class);
+                List<BakedQuad> generalQuads = new ArrayList<>(((IItemBakery) bakery).bakeItemQuads(null, stack));
 
                 for (EnumFacing face : EnumFacing.VALUES) {
 
-                    List<BakedQuad> quads = new LinkedList<>(VertexDataUtils.shadeQuadFaces(((IItemBakery) bakery).bakeItemQuads(face, stack)));
+                    List<BakedQuad> quads = new ArrayList<>(VertexDataUtils.shadeQuadFaces(((IItemBakery) bakery).bakeItemQuads(face, stack)));
 
                     faceQuads.put(face, quads);
                 }
@@ -190,10 +191,10 @@ public class ModelBakery {
                 return new PerspectiveAwareBakedModel(faceQuads, generalQuads, properties);
 
             } else if (block instanceof IItemBlockTextureProvider provider) {
-                Map<EnumFacing, List<BakedQuad>> faceQuadMap = new HashMap<>();
+                Map<EnumFacing, List<BakedQuad>> faceQuadMap = new EnumMap<>(EnumFacing.class);
                 for (EnumFacing face : EnumFacing.VALUES) {
 
-                    List<BakedQuad> faceQuads = new LinkedList<>(VertexDataUtils.shadeQuadFaces(PlanarFaceBakery.bakeFace(face, provider.getTexture(face, stack), DefaultVertexFormats.ITEM)));
+                    List<BakedQuad> faceQuads = new ArrayList<>(VertexDataUtils.shadeQuadFaces(PlanarFaceBakery.bakeFace(face, provider.getTexture(face, stack), DefaultVertexFormats.ITEM)));
 
                     faceQuadMap.put(face, faceQuads);
                 }
@@ -205,12 +206,12 @@ public class ModelBakery {
 
                 IItemBakery bakery = (IItemBakery) ((IBakeryProvider) item).getBakery();
 
-                Map<EnumFacing, List<BakedQuad>> faceQuads = new HashMap<>();
-                List<BakedQuad> generalQuads = new LinkedList<>(bakery.bakeItemQuads(null, stack));
+                Map<EnumFacing, List<BakedQuad>> faceQuads = new EnumMap<>(EnumFacing.class);
+                List<BakedQuad> generalQuads = new ArrayList<>(bakery.bakeItemQuads(null, stack));
 
                 for (EnumFacing face : EnumFacing.VALUES) {
 
-                    List<BakedQuad> quads = new LinkedList<>(bakery.bakeItemQuads(face, stack));
+                    List<BakedQuad> quads = new ArrayList<>(bakery.bakeItemQuads(face, stack));
 
                     faceQuads.put(face, quads);
                 }
@@ -264,12 +265,12 @@ public class ModelBakery {
         if (state.getBlock() instanceof IBakeryProvider) {
             IBlockBakery bakery = (IBlockBakery) ((IBakeryProvider) state.getBlock()).getBakery();
             if (bakery instanceof ISimpleBlockBakery simpleBakery) {
-                Map<EnumFacing, List<BakedQuad>> faceQuads = new HashMap<>();
-                List<BakedQuad> generalQuads = new LinkedList<>(simpleBakery.bakeQuads(null, state));
+                Map<EnumFacing, List<BakedQuad>> faceQuads = new EnumMap<>(EnumFacing.class);
+                List<BakedQuad> generalQuads = new ArrayList<>(simpleBakery.bakeQuads(null, state));
 
                 for (EnumFacing face : EnumFacing.VALUES) {
 
-                    List<BakedQuad> quads = new LinkedList<>(simpleBakery.bakeQuads(face, state));
+                    List<BakedQuad> quads = new ArrayList<>(simpleBakery.bakeQuads(face, state));
 
                     faceQuads.put(face, quads);
                 }
@@ -278,20 +279,20 @@ public class ModelBakery {
                 return new PerspectiveAwareBakedModel(faceQuads, generalQuads, TransformUtils.DEFAULT_BLOCK, properties);
             }
             if (bakery instanceof ILayeredBlockBakery layeredBakery) {
-                Map<BlockRenderLayer, Map<EnumFacing, List<BakedQuad>>> layerFaceQuadMap = new HashMap<>();
-                Map<BlockRenderLayer, List<BakedQuad>> layerGeneralQuads = new HashMap<>();
+                Map<BlockRenderLayer, Map<EnumFacing, List<BakedQuad>>> layerFaceQuadMap = new EnumMap<>(BlockRenderLayer.class);
+                Map<BlockRenderLayer, List<BakedQuad>> layerGeneralQuads = new EnumMap<>(BlockRenderLayer.class);
                 for (BlockRenderLayer layer : BlockRenderLayer.values()) {
                     if (state.getBlock().canRenderInLayer(state, layer)) {
-                        LinkedList<BakedQuad> quads = new LinkedList<>(layeredBakery.bakeLayerFace(null, layer, state));
+                        List<BakedQuad> quads = new ArrayList<>(layeredBakery.bakeLayerFace(null, layer, state));
                         layerGeneralQuads.put(layer, quads);
                     }
                 }
 
                 for (BlockRenderLayer layer : BlockRenderLayer.values()) {
                     if (state.getBlock().canRenderInLayer(state, layer)) {
-                        Map<EnumFacing, List<BakedQuad>> faceQuadMap = new HashMap<>();
+                        Map<EnumFacing, List<BakedQuad>> faceQuadMap = new EnumMap<>(EnumFacing.class);
                         for (EnumFacing face : EnumFacing.VALUES) {
-                            List<BakedQuad> quads = new LinkedList<>(layeredBakery.bakeLayerFace(face, layer, state));
+                            List<BakedQuad> quads = new ArrayList<>(layeredBakery.bakeLayerFace(face, layer, state));
                             faceQuadMap.put(face, quads);
                         }
                         layerFaceQuadMap.put(layer, faceQuadMap);
@@ -313,12 +314,12 @@ public class ModelBakery {
     @SuppressWarnings({"unchecked", "deprecation"})
     public static Map<BlockRenderLayer, Map<EnumFacing, List<BakedQuad>>> generateLayerFaceQuadMap(IExtendedBlockState state) {
         Map<BlockRenderLayer, Map<EnumFacing, TextureAtlasSprite>> layerFaceSpriteMap = state.getValue(BlockBakeryProperties.LAYER_FACE_SPRITE_MAP);
-        Map<BlockRenderLayer, Map<EnumFacing, List<BakedQuad>>> layerFaceQuadMap = new HashMap<>();
+        Map<BlockRenderLayer, Map<EnumFacing, List<BakedQuad>>> layerFaceQuadMap = new EnumMap<>(BlockRenderLayer.class);
         for (BlockRenderLayer layer : layerFaceSpriteMap.keySet()) {
             Map<EnumFacing, TextureAtlasSprite> faceSpriteMap = layerFaceSpriteMap.get(layer);
-            Map<EnumFacing, List<BakedQuad>> faceQuadMap = new HashMap<>();
+            Map<EnumFacing, List<BakedQuad>> faceQuadMap = new EnumMap<>(EnumFacing.class);
             for (EnumFacing face : faceSpriteMap.keySet()) {
-                List<BakedQuad> quads = new LinkedList<>();
+                List<BakedQuad> quads = new ArrayList<>(1);
                 quads.add(PlanarFaceBakery.bakeFace(face, faceSpriteMap.get(face)));
                 faceQuadMap.put(face, quads);
             }

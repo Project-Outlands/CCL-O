@@ -51,14 +51,12 @@ public abstract class ContainerExtended extends Container implements IContainerL
     }
 
     public void sendContainerAndContentsToPlayer(Container container, NonNullList<ItemStack> list, List<EntityPlayerMP> playerCrafters) {
-        LinkedList<ItemStack> largeStacks = new LinkedList<>();
+        ItemStack[] largeStacks = new ItemStack[list.size()];
         for (int i = 0; i < list.size(); i++) {
             ItemStack stack = list.get(i);
             if (!stack.isEmpty() && stack.getCount() > Byte.MAX_VALUE) {
                 list.set(i, ItemStack.EMPTY);
-                largeStacks.add(stack);
-            } else {
-                largeStacks.add(ItemStack.EMPTY);
+                largeStacks[i] = stack;
             }
         }
 
@@ -66,9 +64,9 @@ public abstract class ContainerExtended extends Container implements IContainerL
             player.sendAllContents(container, list);
         }
 
-        for (int i = 0; i < largeStacks.size(); i++) {
-            ItemStack stack = largeStacks.get(i);
-            if (!stack.isEmpty()) {
+        for (int i = 0; i < largeStacks.length; i++) {
+            ItemStack stack = largeStacks[i];
+            if (stack != null && !stack.isEmpty()) {
                 sendLargeStack(stack, i, playerCrafters);
             }
         }

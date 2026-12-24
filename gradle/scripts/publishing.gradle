@@ -26,24 +26,24 @@ if (propertyBool('publish_to_maven')) {
                 // Add this line (change the task name):
                 // artifacts task_name
                 pom {
-                    groupId = "codechicken"
+                    groupId = "top.outlands"
                     // Force the maven upload to use the <mcversion>-<version> syntax preferred at files
                     artifactId = 'CodeChickenLib'
 
                     name = 'CodeChickenLib'
                     packaging = 'jar'
                     description = 'CodeChickenLib'
-                    url = 'https://github.com/CleanroomMC/CodeChickenLib'
+                    url = 'https://github.com/Project-Outlands/CCL-O'
 
                     scm {
-                        url = 'https://github.com/CleanroomMC/CodeChickenLib'
-                        connection = 'scm:git:git://github.com/CleanroomMC/CodeChickenLib.git'
-                        developerConnection = 'scm:git:git@github.com:CleanroomMC/CodeChickenLib.git'
+                        url = 'https://github.com/Project-Outlands/CCL-O'
+                        connection = 'scm:git:git://github.com/Project-Outlands/CCL-O.git'
+                        developerConnection = 'scm:git:git@github.com:Project-Outlands/CCL-O.git'
                     }
 
                     issueManagement {
                         system = 'github'
-                        url = 'https://github.com/CleanroomMC/CodeChickenLib/issues'
+                        url = 'https://github.com/Project-Outlands/CCL-O/issues'
                     }
 
                     licenses {

@@ -197,7 +197,7 @@ compileJava {
 }
 
 jar {
-    archiveClassifier = 'dev'
+    archiveClassifier = 'deobf'
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     finalizedBy(tasks.named(remapTaskName).get())
 }

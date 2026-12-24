@@ -16,7 +16,7 @@ jobs:
         with:
           fetch-depth: 0
       - name: Set up JDK
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@v6
         with:
           java-version: '25'
           distribution: 'temurin'
@@ -32,28 +32,23 @@ jobs:
           artifacts: "build/libs/*"
           generateReleaseNotes: true
 
-      - name: Get Changes between Tags
-        id: changes
-        uses: simbo/changes-between-tags-action@v1
+      # The former Modrinth and CurseForge projects are retired. Keep only GitHub Releases.
+      # - name: Get Changes between Tags
+      #   id: changes
+      #   uses: simbo/changes-between-tags-action@v1
 
-      - uses: Kir-Antipov/mc-publish@v3
-        with:
-          # Only include this section if you wish to publish
-          # your assets on Modrinth.
-          modrinth-id: KphJPRlN
-          modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
-
-          # Only include this section if you wish to publish
-          # your assets on CurseForge.
-          curseforge-id: 1328922
-          curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}
-
-          files: |
-            build/libs/*-@(universal).jar
-            build/libs/*-@(dev|sources).jar
-          loaders: forge
-          game-versions: 1.12.2
-          java: |
-            25
-          version: ${{ steps.changes.outputs.tag }}
-          changelog: ${{ steps.changes.outputs.changes }}
+      # - uses: Kir-Antipov/mc-publish@v3
+      #   with:
+      #     modrinth-id: KphJPRlN
+      #     modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
+      #     curseforge-id: 1328922
+      #     curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}
+      #     files: |
+      #       build/libs/*-@(universal).jar
+      #       build/libs/*-@(dev|sources).jar
+      #     loaders: forge
+      #     game-versions: 1.12.2
+      #     java: |
+      #       25
+      #     version: ${{ steps.changes.outputs.tag }}
+      #     changelog: ${{ steps.changes.outputs.changes }}

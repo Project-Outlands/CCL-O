@@ -14,6 +14,7 @@ import codechicken.lib.vec.*;
 import codechicken.lib.vec.uv.UV;
 import codechicken.lib.vec.uv.UVTransformation;
 import codechicken.lib.vec.uv.UVTranslation;
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 
 import java.util.*;
 
@@ -21,22 +22,46 @@ import static codechicken.lib.vec.Rotation.sideRotations;
 
 public class CCModel implements IVertexSource, Copyable<CCModel> {
 
-    private static class PositionNormalEntry {
+    private static final class PositionKey {
 
-        public Vector3 pos;
-        public LinkedList<Vector3> normals = new LinkedList<>();
+        private final double x;
+        private final double y;
+        private final double z;
 
-        public PositionNormalEntry(Vector3 position) {
-            pos = position;
+        private PositionKey(Vector3 position) {
+            this(position.x, position.y, position.z);
         }
 
-        public boolean positionEqual(Vector3 v) {
-            return pos.x == v.x && pos.y == v.y && pos.z == v.z;
+        private PositionKey(double x, double y, double z) {
+            // The original comparison uses ==, so +0.0 and -0.0 are the same position.
+            this.x = x == 0.0 ? 0.0 : x;
+            this.y = y == 0.0 ? 0.0 : y;
+            this.z = z == 0.0 ? 0.0 : z;
         }
 
-        public PositionNormalEntry addNormal(Vector3 normal) {
+        @Override
+        public boolean equals(Object obj) {
+            if (!(obj instanceof PositionKey other)) {
+                return false;
+            }
+            // Deliberately use == to preserve the original behavior for NaN coordinates.
+            return x == other.x && y == other.y && z == other.z;
+        }
+
+        @Override
+        public int hashCode() {
+            int result = Double.hashCode(x);
+            result = 31 * result + Double.hashCode(y);
+            return 31 * result + Double.hashCode(z);
+        }
+    }
+
+    private static final class PositionNormalEntry {
+
+        private final List<Vector3> normals = new ArrayList<>();
+
+        private void addNormal(Vector3 normal) {
             normals.add(normal);
-            return this;
         }
     }
 
@@ -363,22 +388,20 @@ public class CCModel implements IVertexSource, Copyable<CCModel> {
      * @return The model
      */
     public CCModel smoothNormals() {
-        ArrayList<PositionNormalEntry> map = new ArrayList<>();
+        Object2ObjectOpenHashMap<PositionKey, PositionNormalEntry> map =
+                new Object2ObjectOpenHashMap<>(verts.length);
         Vector3[] normals = normals();
-        nextvert:
         for (int k = 0; k < verts.length; k++) {
-            Vector3 vec = verts[k].vec;
-            for (PositionNormalEntry e : map) {
-                if (e.positionEqual(vec)) {
-                    e.addNormal(normals[k]);
-                    continue nextvert;
-                }
+            PositionKey key = new PositionKey(verts[k].vec);
+            PositionNormalEntry entry = map.get(key);
+            if (entry == null) {
+                entry = new PositionNormalEntry();
+                map.put(key, entry);
             }
-
-            map.add(new PositionNormalEntry(vec).addNormal(normals[k]));
+            entry.addNormal(normals[k]);
         }
 
-        for (PositionNormalEntry e : map) {
+        for (PositionNormalEntry e : map.values()) {
             if (e.normals.size() <= 1) {
                 continue;
             }

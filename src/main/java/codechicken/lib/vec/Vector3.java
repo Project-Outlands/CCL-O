@@ -2,6 +2,8 @@ package codechicken.lib.vec;
 
 import codechicken.lib.math.MathHelper;
 import codechicken.lib.util.Copyable;
+import org.joml.Vector3d;
+import org.joml.Vector3dc;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.entity.Entity;
 import net.minecraft.nbt.NBTTagCompound;
@@ -42,6 +44,12 @@ public class Vector3 implements Copyable<Vector3> {
         x = vec.x;
         y = vec.y;
         z = vec.z;
+    }
+
+    public Vector3(Vector3dc vec) {
+        x = vec.x();
+        y = vec.y();
+        z = vec.z();
     }
 
     public Vector3(double[] da) {
@@ -142,6 +150,10 @@ public class Vector3 implements Copyable<Vector3> {
 
     public float[] toArrayF() {
         return new float[] { (float) x, (float) y, (float) z };
+    }
+
+    public Vector3d toJoml() {
+        return new Vector3d(x, y, z);
     }
 
     public Vector3 set(double x1, double y1, double z1) {

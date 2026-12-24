@@ -2,6 +2,9 @@ package codechicken.lib.vec;
 
 import codechicken.lib.math.MathHelper;
 import codechicken.lib.util.Copyable;
+import org.joml.Quaterniond;
+import org.joml.Quaterniondc;
+import org.joml.Quaternionf;
 
 import java.math.BigDecimal;
 import java.math.MathContext;
@@ -13,6 +16,8 @@ public class Quat implements Copyable<Quat> {
     public double y;
     public double z;
     public double s;
+    private static final ThreadLocal<org.joml.Vector3d> transformTemp = ThreadLocal.withInitial(org.joml.Vector3d::new);
+    private final ThreadLocal<Quaterniond> quaternion = ThreadLocal.withInitial(Quaterniond::new);
 
     public Quat() {
         s = 1;
@@ -22,10 +27,11 @@ public class Quat implements Copyable<Quat> {
     }
 
     public Quat(Quat quat) {
-        x = quat.x;
-        y = quat.y;
-        z = quat.z;
-        s = quat.s;
+        set(quat);
+    }
+
+    public Quat(Quaterniondc quat) {
+        set(quat);
     }
 
     public Quat(double d, double d1, double d2, double d3) {
@@ -53,6 +59,28 @@ public class Quat implements Copyable<Quat> {
         return this;
     }
 
+    public Quat set(Quaterniondc quat) {
+        quaternion.get().set(quat);
+        return syncFromJoml();
+    }
+
+    private Quaterniond syncToJoml() {
+        return quaternion.get().set(x, y, z, s);
+    }
+
+    private Quat syncFromJoml() {
+        Quaterniond quaternion = this.quaternion.get();
+        x = quaternion.x;
+        y = quaternion.y;
+        z = quaternion.z;
+        s = quaternion.w;
+        return this;
+    }
+
+    private static Quaterniond copyToJoml(Quat quat) {
+        return new Quaterniond(quat.x, quat.y, quat.z, quat.s);
+    }
+
     public static Quat aroundAxis(double ax, double ay, double az, double angle) {
         return new Quat().setAroundAxis(ax, ay, az, angle);
     }
@@ -72,29 +100,13 @@ public class Quat implements Copyable<Quat> {
     }
 
     public Quat multiply(Quat quat) {
-        double d = s * quat.s - x * quat.x - y * quat.y - z * quat.z;
-        double d1 = s * quat.x + x * quat.s - y * quat.z + z * quat.y;
-        double d2 = s * quat.y + x * quat.z + y * quat.s - z * quat.x;
-        double d3 = s * quat.z - x * quat.y + y * quat.x + z * quat.s;
-        s = d;
-        x = d1;
-        y = d2;
-        z = d3;
-
-        return this;
+        syncToJoml().mul(copyToJoml(quat));
+        return syncFromJoml();
     }
 
     public Quat rightMultiply(Quat quat) {
-        double d = s * quat.s - x * quat.x - y * quat.y - z * quat.z;
-        double d1 = s * quat.x + x * quat.s + y * quat.z - z * quat.y;
-        double d2 = s * quat.y - x * quat.z + y * quat.s + z * quat.x;
-        double d3 = s * quat.z + x * quat.y - y * quat.x + z * quat.s;
-        s = d;
-        x = d1;
-        y = d2;
-        z = d3;
-
-        return this;
+        syncToJoml().premul(copyToJoml(quat));
+        return syncFromJoml();
     }
 
     public double mag() {
@@ -102,15 +114,10 @@ public class Quat implements Copyable<Quat> {
     }
 
     public Quat normalize() {
-        double d = mag();
-        if (d != 0) {
-            d = 1 / d;
-            x *= d;
-            y *= d;
-            z *= d;
-            s *= d;
+        if (mag() != 0) {
+            syncToJoml().normalize();
+            syncFromJoml();
         }
-
         return this;
     }
 
@@ -119,13 +126,16 @@ public class Quat implements Copyable<Quat> {
     }
 
     public void rotate(Vector3 vec) {
-        double d = -x * vec.x - y * vec.y - z * vec.z;
-        double d1 = s * vec.x + y * vec.z - z * vec.y;
-        double d2 = s * vec.y - x * vec.z + z * vec.x;
-        double d3 = s * vec.z + x * vec.y - y * vec.x;
-        vec.x = d1 * s - d * x - d2 * z + d3 * y;
-        vec.y = d2 * s - d * y + d1 * z - d3 * x;
-        vec.z = d3 * s - d * z - d1 * y + d2 * x;
+        org.joml.Vector3d result = syncToJoml().transform(transformTemp.get().set(vec.x, vec.y, vec.z));
+        vec.set(result.x, result.y, result.z);
+    }
+
+    public Quaterniond toQuaternionD() {
+        return new Quaterniond(syncToJoml());
+    }
+
+    public Quaternionf toQuaternionF() {
+        return new Quaternionf((float) x, (float) y, (float) z, (float) s);
     }
 
     public String toString() {

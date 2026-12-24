@@ -25,8 +25,13 @@ dependencies {
     if (enable_lwjglx.toBoolean()) {
         compileOnly "com.cleanroommc:lwjglx:1.0.0"
     }
+    // Outlands 0.14.1 provides JOML on the launcher classpath and exposes it through MatrixView.
+    // Keep it out of the universal jar; modRuntimeOnly makes it available to development launches.
+    compileOnly 'org.joml:joml:1.10.9'
+    modRuntimeOnly 'org.joml:joml:1.10.9'
 
     testImplementation 'com.google.guava:guava:33.4.8-jre'
+    testCompileOnly 'org.joml:joml:1.10.9'
     testImplementation 'commons-io:commons-io:2.19.0'
     testImplementation 'io.netty:netty-codec-base:4.2.2.Final'
 

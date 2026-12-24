@@ -1,6 +1,6 @@
 # CodeChickenLib TODO
 
-CodeChickenLib `1.12.x` / `3.3.7` TODO summary. The inventory covers 51 TODO markers in active source code and 1 deferred marker in `archive/`; TODOs emitted by external runtime logs are excluded.  
+CodeChickenLib `1.12.x` / `3.3.8` TODO summary. The inventory covers 51 TODO markers in active source code and 1 deferred marker in `archive/`; TODOs emitted by external runtime logs are excluded.  
 
 ### High Priority / Functional
 
@@ -78,6 +78,15 @@ CodeChickenLib `1.12.x` / `3.3.7` TODO summary. The inventory covers 51 TODO mar
 - [x] Renderers own sprite declarations; keep automatic callback subscription at render-type registration for compatibility.
 - [x] Clamp tooltip placement after wrapping and title spacing. Oversized tooltips keep their title visible (`TooltipLayoutTest`).
 - [x] Atlas callbacks register sprites only. Block, model and render-type registration remain explicit.
+
+### Math Backend
+
+- [x] Use the Outlands-provided JOML `1.10.9` for matrix and quaternion operations.
+  - [x] Delegate `Matrix4` multiplication, transforms, transpose and inversion to `Matrix4d` while preserving CCL field, array and Forge conversion conventions.
+  - [x] Delegate `Quat` multiplication, normalization and vector rotation to `Quaterniond`; add lossless double and float conversion methods.
+  - [x] Add `Vector3`/`Vector3dc` conversions without replacing the Minecraft-aware vector API.
+  - [x] Keep JOML off the universal jar; Outlands supplies it on the launcher classpath, with development and test dependencies declared explicitly.
+  - [x] `Matrix4Test` and `QuatTest` compare operations against JOML and cover buffer layout, public-field synchronization, singular matrices and conversion aliasing.
 
 ### Deferred / Archive
 

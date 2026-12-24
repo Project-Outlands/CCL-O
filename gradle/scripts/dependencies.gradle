@@ -2,10 +2,7 @@ repositories {
     // Central artifacts come from Aliyun's mirror and everything else from the jsdu mirror that also backs
     // repo.cleanroommc.com (forge, mcp and Outlands' releases are all proxied there). Both are moved to the front after
     // this block, because the Unimined plugin appends its own repositories while `unimined.minecraft {}` is evaluated.
-    maven {
-        name = 'CentralMirror'
-        url = 'https://maven.aliyun.com/repository/central/'
-    }
+    mavenCentral()
     maven {
         name = 'OutlandsMirror'
         url = 'https://nexus.jsdu.cn/repository/'
@@ -22,21 +19,12 @@ repositories {
         name = 'Modrinth'
         url = 'https://api.modrinth.com/maven'
     }
-    mavenCentral()
-
-    // Repository order is declaration order in Gradle, and the mirrors are declared before the plugin adds its own.
-    ['CentralMirror', 'OutlandsMirror'].reverseEach { name ->
-        def mirror = repositories.findByName(name)
-        repositories.remove(mirror)
-        repositories.addFirst(mirror)
-    }
 }
 
 dependencies {
     if (enable_lwjglx.toBoolean()) {
         compileOnly "com.cleanroommc:lwjglx:1.0.0"
     }
-    compileOnly 'net.lenni0451:Reflect:1.6.4'
 
     testImplementation 'com.google.guava:guava:33.4.8-jre'
     testImplementation 'commons-io:commons-io:2.19.0'

@@ -33,7 +33,18 @@ public class CCQuad implements Copyable<CCQuad>, IVertexProducer {
     public Vertex5[] vertices = new Vertex5[4];
     public Vector3[] normals = new Vector3[4];
     public Colour[] colours = new Colour[4];
+    /**
+     * @deprecated Use {@link #getLightMap(int)}, {@link #setLightMap(int, int)} and {@link #hasLightMap(int)}.
+     * This field remains as a synchronized compatibility view for existing mods.
+     */
+    @Deprecated
     public Integer[] lightMaps = new Integer[4];
+
+    private static final int LIGHT_MAP_VERTICES = 4;
+    private int[] lightMapsPrimitive = new int[LIGHT_MAP_VERTICES];
+    private int lightMapMask;
+    private Integer[] lightMapsSnapshot = new Integer[LIGHT_MAP_VERTICES];
+    private Integer[] lightMapsSource = lightMaps;
 
     public EnumFacing face = null;
     public int tintIndex = -1;
@@ -81,7 +92,7 @@ public class CCQuad implements Copyable<CCQuad>, IVertexProducer {
                         if (format.getElement(e).getIndex() == 0) {
                             vertices[v].uv.set(data[0], data[1]);
                         } else {
-                            lightMaps[v] = Math.round(data[1] * 32767) << 16 | (Math.round(data[0] * 32767) & 0xFFFF);
+                            setLightMap(v, Math.round(data[1] * 32767) << 16 | (Math.round(data[0] * 32767) & 0xFFFF));
                         }
                         break;
                     default:
@@ -93,7 +104,9 @@ public class CCQuad implements Copyable<CCQuad>, IVertexProducer {
             ArrayUtils.fillArray(colours, new ColourRGBA(0xFFFFFFFF));
         }
         if (!format.hasUvOffset(1)) {
-            ArrayUtils.fillArray(lightMaps, 0);
+            for (int v = 0; v < LIGHT_MAP_VERTICES; v++) {
+                setLightMap(v, 0);
+            }
         }
         if (!format.hasNormal()) {
             computeNormals();
@@ -111,11 +124,105 @@ public class CCQuad implements Copyable<CCQuad>, IVertexProducer {
         for (int i = 0; i < vertices.length; i++) {
             colours[i] = quad.colours[i].copy();
         }
+        quad.syncLightMaps();
         System.arraycopy(quad.lightMaps, 0, lightMaps, 0, vertices.length);
+        syncLightMaps();
         face = quad.face;
         tintIndex = quad.tintIndex;
         applyDifuseLighting = quad.applyDifuseLighting;
         sprite = quad.sprite;
+    }
+
+    /**
+     * Returns the packed lightmap for a vertex, or {@code 0} when none is set.
+     *
+     * @param vertex the vertex index, {@code 0..3}
+     * @return the packed lightmap
+     */
+    public int getLightMap(int vertex) {
+        checkLightMapVertex(vertex);
+        syncLightMaps();
+        return lightMapsPrimitive[vertex];
+    }
+
+    /**
+     * Sets the packed lightmap for a vertex and updates the deprecated compatibility field.
+     *
+     * @param vertex the vertex index, {@code 0..3}
+     * @param lightMap the packed lightmap
+     */
+    public void setLightMap(int vertex, int lightMap) {
+        checkLightMapVertex(vertex);
+        syncLightMaps();
+        lightMapsPrimitive[vertex] = lightMap;
+        lightMapMask |= 1 << vertex;
+        Integer boxed = lightMap;
+        lightMaps[vertex] = boxed;
+        lightMapsSnapshot[vertex] = boxed;
+    }
+
+    /**
+     * Returns whether a lightmap has been set for a vertex.
+     *
+     * @param vertex the vertex index, {@code 0..3}
+     * @return whether the vertex has a lightmap
+     */
+    public boolean hasLightMap(int vertex) {
+        checkLightMapVertex(vertex);
+        syncLightMaps();
+        return (lightMapMask & (1 << vertex)) != 0;
+    }
+
+    /**
+     * Clears the lightmap for a vertex.
+     *
+     * @param vertex the vertex index, {@code 0..3}
+     */
+    public void clearLightMap(int vertex) {
+        checkLightMapVertex(vertex);
+        syncLightMaps();
+        lightMapsPrimitive[vertex] = 0;
+        lightMapMask &= ~(1 << vertex);
+        lightMaps[vertex] = null;
+        lightMapsSnapshot[vertex] = null;
+    }
+
+    private static void checkLightMapVertex(int vertex) {
+        if (vertex < 0 || vertex >= LIGHT_MAP_VERTICES) {
+            throw new IndexOutOfBoundsException("Vertex index out of range: " + vertex);
+        }
+    }
+
+    /**
+     * Reconciles direct writes to the deprecated public field with the primitive cache.
+     * Integer is immutable, so reference comparison is sufficient to detect element replacement.
+     */
+    private void syncLightMaps() {
+        if (lightMaps == null) {
+            lightMaps = new Integer[LIGHT_MAP_VERTICES];
+        }
+        if (lightMaps.length != LIGHT_MAP_VERTICES) {
+            Integer[] resized = new Integer[LIGHT_MAP_VERTICES];
+            System.arraycopy(lightMaps, 0, resized, 0, Math.min(lightMaps.length, LIGHT_MAP_VERTICES));
+            lightMaps = resized;
+        }
+        if (lightMapsSource != lightMaps) {
+            lightMapsSource = lightMaps;
+            lightMapsSnapshot = new Integer[LIGHT_MAP_VERTICES];
+        }
+        for (int i = 0; i < LIGHT_MAP_VERTICES; i++) {
+            Integer current = lightMaps[i];
+            if (current != lightMapsSnapshot[i]) {
+                lightMapsSnapshot[i] = current;
+                if (current == null) {
+                    lightMapsPrimitive[i] = 0;
+                    lightMapMask &= ~(1 << i);
+                } else {
+                    lightMapsPrimitive[i] = current;
+                    lightMapMask |= 1 << i;
+                }
+            }
+        }
     }
 
     public void apply(Transformation... transforms) {
@@ -167,7 +274,8 @@ public class CCQuad implements Copyable<CCQuad>, IVertexProducer {
         int verticesCount = ArrayUtils.countNoNull(vertices);
         int normalCount = ArrayUtils.countNoNull(normals);
         int colourCount = ArrayUtils.countNoNull(colours);
-        int lightMapCount = ArrayUtils.countNoNull(lightMaps);
+        syncLightMaps();
+        int lightMapCount = Integer.bitCount(lightMapMask);
         if (verticesCount == 3) {
             vertices[3] = vertices[2].copy();
         }
@@ -178,7 +286,7 @@ public class CCQuad implements Copyable<CCQuad>, IVertexProducer {
             colours[3] = colours[2].copy();
         }
         if (lightMapCount == 3) {
-            lightMaps[3] = lightMaps[2];
+            setLightMap(3, lightMapsPrimitive[2]);
         }
     }
 
@@ -223,6 +331,7 @@ public class CCQuad implements Copyable<CCQuad>, IVertexProducer {
     public void pipe(IVertexConsumer consumer) {
         quadulate();
         computeNormals();
+        syncLightMaps();
         consumer.setApplyDiffuseLighting(applyDifuseLighting);
         consumer.setTexture(sprite);
         consumer.setQuadOrientation(getQuadFace());
@@ -249,7 +358,7 @@ public class CCQuad implements Copyable<CCQuad>, IVertexProducer {
                             UV uv = vertices[v].uv;
                             consumer.put(e, (float) uv.u, (float) uv.v, 0, 1);
                         } else {
-                            int brightness = lightMaps[v] == null ? 0 : lightMaps[v];
+                            int brightness = (lightMapMask & (1 << v)) != 0 ? lightMapsPrimitive[v] : 0;
                             consumer.put(e, (short) brightness / 32767F, (short) (brightness >> 16) / 32767F, 0, 1);
                         }
                         break;

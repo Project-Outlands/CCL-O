@@ -126,15 +126,11 @@ public class CCModelBox {
         }
         quad.colours = colours;
 
-        Integer[] lightMaps = new Integer[quad.lightMaps.length];
-        for (int i = 0; i < quad.lightMaps.length; i++) {
-            Integer lightMap = quad.lightMaps[i];
-            if (lightMap == null) {
-                lightMap = 0;
+        for (int i = 0; i < 4; i++) {
+            if (!quad.hasLightMap(i)) {
+                quad.setLightMap(i, 0);
             }
-            lightMaps[i] = lightMap;
         }
-        quad.lightMaps = lightMaps;
         return quad;
     }
 

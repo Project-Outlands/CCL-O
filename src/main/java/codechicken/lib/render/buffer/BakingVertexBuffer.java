@@ -7,6 +7,7 @@ import codechicken.lib.util.VertexDataUtils;
 import codechicken.lib.vec.Vector3;
 import codechicken.lib.vec.uv.UV;
 import com.google.common.collect.ImmutableList;
+import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import net.minecraft.client.renderer.BufferBuilder;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
@@ -16,9 +17,8 @@ import net.minecraftforge.client.model.pipeline.LightUtil;
 import org.apache.logging.log4j.Level;
 import org.lwjgl.opengl.GL11;
 
+import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashMap;
-import java.util.LinkedList;
 import java.util.List;
 
 /**
@@ -28,9 +28,9 @@ import java.util.List;
  */
 public class BakingVertexBuffer extends BufferBuilder {
 
-    private HashMap<Integer, TextureAtlasSprite> spriteMap;
+    private final Int2ObjectOpenHashMap<TextureAtlasSprite> spriteMap = new Int2ObjectOpenHashMap<>();
     private record QuadMetadata(int tint, EnumFacing face, boolean diffuse) {}
-    private HashMap<Integer, QuadMetadata> quadMetadata;
+    private final Int2ObjectOpenHashMap<QuadMetadata> quadMetadata = new Int2ObjectOpenHashMap<>();
     private boolean useSprites = true;
     private boolean useDiffuseLighting = true;
     private TextureAtlasSprite damageSprite;
@@ -61,8 +61,8 @@ public class BakingVertexBuffer extends BufferBuilder {
 
     @Override
     public void reset() {
-        spriteMap = new HashMap<>();
-        quadMetadata = new HashMap<>();
+        spriteMap.clear();
+        quadMetadata.clear();
         useSprites = true;
         useDiffuseLighting = true;
         damageSprite = null;
@@ -150,50 +150,51 @@ public class BakingVertexBuffer extends BufferBuilder {
             throw new IllegalStateException("Incomplete primitive: " + state.getVertexCount() + " vertices for groups of " + vertices);
         }
         int stride = format.getIntegerSize();
+        int normalElement = VertexDataUtils.getNormalElement(format);
+        int positionElement = VertexDataUtils.getPositionElement(format);
+        int uvElement = VertexDataUtils.getUVElement(format);
+        float[] normalData = new float[4];
+        float[][] posData = new float[4][4];
+        float[] uvData = new float[4];
+        UV uv = new UV(0, 0);
 
-        List<BakedQuad> quads = new LinkedList<>();
+        List<BakedQuad> quads = new ArrayList<>(rawBuffer.length / (vertices * stride));
         for (int curr = 0, i = 0; curr < rawBuffer.length; curr += vertices * stride, i++) {
             int[] quadData = Arrays.copyOfRange(rawBuffer, curr, curr + 4 * stride);
             if (vertices == 3) {
                 System.arraycopy(quadData, 2 * stride, quadData, 3 * stride, stride);
             }
-            Vector3 normal = new Vector3();
+            Vector3 normal;
             if (format.hasNormal()) {
                 //Grab first normal.
-                float[] normalData = new float[4];
-                LightUtil.unpack(quadData, normalData, format, 0, VertexDataUtils.getNormalElement(format));
+                LightUtil.unpack(quadData, normalData, format, 0, normalElement);
                 normal = Vector3.fromArray(normalData);
             } else {
                 //No normal provided in format, so we calculate.
-                float[][] posData = new float[4][4];
                 for (int v = 0; v < 4; v++) {
-                    LightUtil.unpack(quadData, posData[v], format, v, VertexDataUtils.getPositionElement(format));
+                    LightUtil.unpack(quadData, posData[v], format, v, positionElement);
                 }
-                normal.set(VectorUtils.calculateNormal(Vector3.fromArray(posData[0]), Vector3.fromArray(posData[1]), Vector3.fromArray(posData[3])));
+                normal = VectorUtils.calculateNormal(Vector3.fromArray(posData[0]), Vector3.fromArray(posData[1]), Vector3.fromArray(posData[3]));
             }
             TextureAtlasSprite sprite;
             if (damageSprite != null && !remapDamageUV) {
                 sprite = damageSprite;
             } else if (useSprites || remapDamageUV) {
                 //Attempt to get sprite for vertex.
-                if (spriteMap.get(i) != null) {
-                    //Use provided sprite for vertex.
-                    sprite = spriteMap.get(i);
-                } else {
+                sprite = spriteMap.get(i);
+                if (sprite == null) {
                     //Sprite not found for vertex, so we attempt to calculate the sprite.
-                    float[] uvData = new float[4];
-                    LightUtil.unpack(quadData, uvData, format, 0, VertexDataUtils.getUVElement(format));
-                    UV uv = new UV(uvData[0], uvData[1]);
+                    LightUtil.unpack(quadData, uvData, format, 0, uvElement);
+                    uv.u = uvData[0];
+                    uv.v = uvData[1];
                     sprite = VertexDataUtils.getSpriteForUV(TextureUtils.getTextureMap(), uv);
                 }
                 if (remapDamageUV) {
-                    int element = VertexDataUtils.getUVElement(format);
-                    float[] uv = new float[4];
                     for (int v = 0; v < 4; v++) {
-                        LightUtil.unpack(quadData, uv, format, v, element);
-                        uv[0] = damageSprite.getInterpolatedU(sprite.getUnInterpolatedU(uv[0]));
-                        uv[1] = damageSprite.getInterpolatedV(sprite.getUnInterpolatedV(uv[1]));
-                        LightUtil.pack(uv, quadData, format, v, element);
+                        LightUtil.unpack(quadData, uvData, format, v, uvElement);
+                        uvData[0] = damageSprite.getInterpolatedU(sprite.getUnInterpolatedU(uvData[0]));
+                        uvData[1] = damageSprite.getInterpolatedV(sprite.getUnInterpolatedV(uvData[1]));
+                        LightUtil.pack(uvData, quadData, format, v, uvElement);
                     }
                     sprite = damageSprite;
                 }

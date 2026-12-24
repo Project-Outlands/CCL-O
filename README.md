@@ -3,14 +3,9 @@ CodeChickenLib
 This is a library of systems to help make various aspects of minecraft modding easier.
 It contains libraries for 3D math and transformations, model rendering, packets, config, colours, asm and a few other things.
 
-Current maven: http://chickenbones.net/maven/
+Current maven: http://maven.arcseekers.com/releases/
 
-This branch targets Minecraft 1.12.2 on Outlands and uses the Java kit from
-Project-Outlands/MDK-Unimined (revision `e5d9fa1`). Outlands `0.14.1` provides JOML `1.10.9` on the
-launcher classpath; CCL uses it for matrix and quaternion math without bundling a second copy. With JDK 25, run
-`./gradlew build` (`.\gradlew.bat build` on Windows) to run the tests and produce
-`build/libs/codechickenlib-3.3.8-universal.jar`. Use `runClient` or `runServer`
-for a development launch.
+This branch targets Minecraft 1.12.2 on Outlands and uses the Java 25.
 
 CCL blockstates can declare vanilla item `overrides` at the root, in `defaults`, or in a variant.
 An explicit list replaces the inherited list; `[]` clears it. Targets can name a model or a CCL

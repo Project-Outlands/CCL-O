@@ -31,7 +31,7 @@ public class ShaderProgram {
     public static final IntConsumer NULL_INT_CONSUMER = i -> {
     };
 
-    private Set<ShaderObject> shaderObjects = new LinkedHashSet<>();
+    private final Set<ShaderObject> shaderObjects = new LinkedHashSet<>();
     private int programID;
 
     private UniformCache uniformCache = new UniformCache();
@@ -216,15 +216,16 @@ public class ShaderProgram {
         }
 
         public void glUniformMatrix2(String location, boolean transpose, FloatBuffer matrix) {
-            glUniformMatrix(location, (loc) -> GL20.glUniformMatrix2(loc, transpose, matrix), transpose, matrix);
+            glUniformMatrix(location, (loc) -> GL20.glUniformMatrix2fv(loc, transpose, matrix), transpose, matrix);
         }
 
         public void glUniformMatrix4(String location, boolean transpose, Matrix4 matrix) {
-            glUniformMatrix(location, (loc) -> GL20.glUniformMatrix4(loc, transpose, matrix.toFloatBuffer()), transpose, matrix.toFloatBuffer());
+            FloatBuffer buffer = matrix.toFloatBuffer();
+            glUniformMatrix(location, (loc) -> GL20.glUniformMatrix4fv(loc, transpose, buffer), transpose, buffer);
         }
 
         public void glUniformMatrix4(String location, boolean transpose, FloatBuffer matrix) {
-            glUniformMatrix(location, (loc) -> GL20.glUniformMatrix4(loc, transpose, matrix), transpose, matrix);
+            glUniformMatrix(location, (loc) -> GL20.glUniformMatrix4fv(loc, transpose, matrix), transpose, matrix);
         }
 
         public void glUniformMatrix(String location, IGLUniformCallback callback, boolean transpose, FloatBuffer matrix) {
@@ -315,17 +316,28 @@ public class ShaderProgram {
 
             public static Function<Pair<FloatBuffer, Boolean>, UniformEntry<Pair<FloatBuffer, Boolean>>> NEW = MatrixUniformEntry::new;
 
-            FloatBuffer matrix;
+            float[] matrix;
             boolean transpose;
 
             public MatrixUniformEntry(Pair<FloatBuffer, Boolean> other) {
-                this.matrix = other.getKey();
-                this.transpose = other.getValue();
+                FloatBuffer buffer = other.getKey();
+                matrix = new float[buffer.remaining()];
+                buffer.duplicate().get(matrix);
+                transpose = other.getValue();
             }
 
             @Override
             public boolean check(Pair<FloatBuffer, Boolean> other) {
-                return matrix.equals(other.getKey()) && transpose == other.getValue();
+                FloatBuffer buffer = other.getKey();
+                if (matrix.length != buffer.remaining()) {
+                    return false;
+                }
+                for (int i = 0; i < matrix.length; i++) {
+                    if (matrix[i] != buffer.get(buffer.position() + i)) {
+                        return false;
+                    }
+                }
+                return transpose == other.getValue();
             }
         }
 

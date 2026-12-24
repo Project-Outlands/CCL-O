@@ -146,6 +146,8 @@ sourceSets {
                 property('mod_version', mod_version)
                 property('mod_description', mod_description)
                 property('mod_authors', mod_authors.toString().split(',').findAll { !it.isBlank() }.collect { "\"${it.strip()}\"" }.join(', '))
+                property('mod_license', mod_license)
+                property('mod_access_transformers', groovy.json.JsonOutput.toJson(accessTransformerLocations.toList()))
                 property('mod_credits', mod_credits)
                 property('mod_url', mod_url)
                 property('mod_update_json', mod_update_json)

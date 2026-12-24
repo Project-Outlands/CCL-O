@@ -13,5 +13,10 @@
 		"modProperties": {
 			"issueTrackerUrl": "{{ mod_issue_tracker }}"
 		}
-	}]
+	}],
+	"jar": {
+		"schemaVersion": 1,
+		"license": "{{ mod_license }}",
+		"at": {{ mod_access_transformers }}
+	}
 }
